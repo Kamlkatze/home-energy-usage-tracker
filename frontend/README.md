@@ -17,7 +17,7 @@ Versions below are the exact locked versions from `package-lock.json`, verified 
 | CSS | Tailwind CSS | 4.3.5 | With `@tailwindcss/postcss` 4.3.5 and PostCSS 8.5.35; no `tailwindcss-animate` or Autoprefixer |
 | UI primitives | shadcn/ui style | – | Hand-written, not installed via CLI (button, card, checkbox, input, label, select, table, textarea) |
 | Utility | class-variance-authority | 0.7.1 | Used in button variants |
-| Utility | clsx + tailwind-merge | 2.1.1 + 2.6.2 | `cn()` helper in `lib/utils.ts` |
+| Utility | clsx + tailwind-merge | 2.1.1 + 3.7.3 | `cn()` helper in `lib/utils.ts` |
 | Linting | ESLint | 9.39.5 | Flat config `eslint.config.js`; `typescript-eslint` 8.78.0, `react-hooks` 7.1.1 and `react-refresh` 0.5.8; no Prettier; see section 7 |
 | Testing | Vitest | 5.1.2 | `@vitest/ui` and `@vitest/coverage-v8` 5.1.2, Testing Library React 16.3.3, explicit `@testing-library/dom` 10.4.2 and jsdom 30.1.3; smoke, focused, unit and real-App integration tests (see section 8) |
 
@@ -195,7 +195,7 @@ Vitest is the render-safety net for dependency migrations (Vite 8, React 19). Th
 | `npm run test:watch` | Watch mode, re-runs on file changes. |
 | `npm run test:ui` | Interactive browser UI (via `@vitest/ui`). |
 
-Currently (2026-12-28): **245/245 tests in 36 files, all green** — 20 route smoke tests in 13 files under `src/test/smoke/`, 114 focused tests in 16 root TSX files, 88 unit tests in 5 root TS files (`client`, `authApi`, `advancePaymentsApi`, `errors`, `useColumnSort`), and 23 real-App integration/Suspense tests in `App.integration.test.tsx` and `AppSuspense.test.tsx`.
+Currently (2026-12-28): **249/249 tests in 37 files, all green** — 20 route smoke tests in 13 files under `src/test/smoke/`, 114 focused tests in 16 root TSX files, 92 unit tests in 6 root TS files (`client`, `authApi`, `advancePaymentsApi`, `errors`, `useColumnSort`, `utils`), and 23 real-App integration/Suspense tests in `App.integration.test.tsx` and `AppSuspense.test.tsx`.
 
 **Coverage (2026-12-28):** overall **78.00 % statements** (1780/2282), **58.82 % branches** (1037/1763), **72.11 % functions** (463/642), and **79.38 % lines** (1667/2100), measured with `@vitest/coverage-v8` provider `v8`. Configured in the `test.coverage` block of `vite.config.ts` — `reporter: ['text', 'html']`, report written to `coverage/`. Excluded from the report: `src/test/`, `*.test.*`, `*.d.ts`, `src/main.tsx` (entry point), `src/vite-env.d.ts`, `dist/`, and config files (`vite.config.ts`, `tailwind.config.*`, `postcss.config.*`, `eslint.config.*`). `src/api/advancePaymentsApi.ts` and `src/hooks/useColumnSort.ts` are at **100 %** across all metrics; `src/api/client.ts` currently measures **84.44 % statements**, **68.57 % branches**, **82.97 % functions**, and **84.21 % lines**.
 
@@ -214,9 +214,9 @@ src/test/
 ├── AppSuspense.test.tsx
 │                     # 2 deterministic tests for the login/content Suspense boundaries
 ├── *.test.ts(x)      # 114 further focused tests in 16 TSX files (including
-│                     #   AdvancePaymentForm/List and useMeterTypes) + 88 unit tests
-│                     #   in 5 TS files: client, authApi, advancePaymentsApi, errors,
-│                     #   useColumnSort
+│                     #   AdvancePaymentForm/List and useMeterTypes) + 92 unit tests
+│                     #   in 6 TS files: client, authApi, advancePaymentsApi, errors,
+│                     #   useColumnSort, utils
 └── smoke/            # 20 route smoke tests in 13 files
 ```
 
@@ -284,7 +284,7 @@ The migration to `eslint-plugin-react-hooks` 7.x introduced four new strict rule
 
 ### Deferred dependency upgrades
 
-React Router 8, jsdom 31, `@testing-library/jest-dom` 8 and `tailwind-merge` 3 require separate major upgrades with strict `npm ci`, the full test suite and a production build. ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
+React Router 8, jsdom 31 and `@testing-library/jest-dom` 8 require separate major upgrades with strict `npm ci`, the full test suite and a production build. ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
 
 ## 11. React 19 Upgrade & `useFetch` Migration (Sept 22, 2026)
 
