@@ -9,10 +9,13 @@ Covers:
 - Logical meter resolution: replaced meter not in top-level
 - Empty database: empty list
 """
+
 from decimal import Decimal
 
 
-def _create_meter(client, meter_type="electricity_import", label="Test Meter", replaces_meter_id=None):
+def _create_meter(
+    client, meter_type="electricity_import", label="Test Meter", replaces_meter_id=None
+):
     payload = {"meter_type": meter_type, "label": label}
     if replaces_meter_id is not None:
         payload["replaces_meter_id"] = replaces_meter_id
@@ -29,8 +32,16 @@ def _create_reading(client, meter_id, value, reading_date):
     assert response.status_code == 200, response.text
 
 
-def _create_tariff(client, meter_id, valid_from, valid_to, price_per_unit,
-                   base_fee_monthly=None, gas_z_zahl=None, gas_brennwert=None):
+def _create_tariff(
+    client,
+    meter_id,
+    valid_from,
+    valid_to,
+    price_per_unit,
+    base_fee_monthly=None,
+    gas_z_zahl=None,
+    gas_brennwert=None,
+):
     payload = {
         "meter_id": meter_id,
         "tariff_kind": "consumption",
@@ -57,8 +68,14 @@ def test_years_overview_single_meter(client):
     _create_reading(client, meter_id, "2000.000", "2024-12-31")
     _create_reading(client, meter_id, "2100.000", "2025-06-30")
 
-    _create_tariff(client, meter_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000", base_fee_monthly="10.00")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.30000",
+        base_fee_monthly="10.00",
+    )
 
     response = client.get("/api/costs/years-overview")
     assert response.status_code == 200
@@ -88,8 +105,14 @@ def test_years_overview_standalone_multiple_years(client):
     _create_reading(client, meter_id, "1000.000", "2023-12-31")
     _create_reading(client, meter_id, "2000.000", "2024-12-31")
 
-    _create_tariff(client, meter_id, valid_from="2023-01-01", valid_to=None,
-                   price_per_unit="0.25000", base_fee_monthly="8.00")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2023-01-01",
+        valid_to=None,
+        price_per_unit="0.25000",
+        base_fee_monthly="8.00",
+    )
 
     response = client.get("/api/costs/years-overview")
     assert response.status_code == 200
@@ -112,8 +135,9 @@ def test_years_overview_standalone_multiple_years(client):
 def test_years_overview_chain_meter(client):
     """Replacement chain: predecessor excluded from top-level but its readings count."""
     old_id = _create_meter(client, label="Alter Gas Zähler", meter_type="gas")
-    new_id = _create_meter(client, label="Neuer Gas Zähler", meter_type="gas",
-                           replaces_meter_id=old_id)
+    new_id = _create_meter(
+        client, label="Neuer Gas Zähler", meter_type="gas", replaces_meter_id=old_id
+    )
 
     _create_reading(client, old_id, "0.000", "2022-12-31")
     _create_reading(client, old_id, "500.000", "2023-12-31")
@@ -122,12 +146,26 @@ def test_years_overview_chain_meter(client):
     _create_reading(client, new_id, "0.000", "2024-07-01")
     _create_reading(client, new_id, "300.000", "2024-12-31")
 
-    _create_tariff(client, old_id, valid_from="2023-01-01", valid_to=None,
-                   price_per_unit="0.10000", base_fee_monthly=None,
-                   gas_z_zahl="0.9612", gas_brennwert="11.482")
-    _create_tariff(client, new_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.10000", base_fee_monthly=None,
-                   gas_z_zahl="0.9612", gas_brennwert="11.482")
+    _create_tariff(
+        client,
+        old_id,
+        valid_from="2023-01-01",
+        valid_to=None,
+        price_per_unit="0.10000",
+        base_fee_monthly=None,
+        gas_z_zahl="0.9612",
+        gas_brennwert="11.482",
+    )
+    _create_tariff(
+        client,
+        new_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.10000",
+        base_fee_monthly=None,
+        gas_z_zahl="0.9612",
+        gas_brennwert="11.482",
+    )
 
     response = client.get("/api/costs/years-overview")
     assert response.status_code == 200
@@ -178,8 +216,14 @@ def test_years_overview_gap_in_years(client):
     _create_reading(client, meter_id, "2000.000", "2023-12-31")
     _create_reading(client, meter_id, "2500.000", "2025-06-30")
 
-    _create_tariff(client, meter_id, valid_from="2023-01-01", valid_to=None,
-                   price_per_unit="0.30000", base_fee_monthly="10.00")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2023-01-01",
+        valid_to=None,
+        price_per_unit="0.30000",
+        base_fee_monthly="10.00",
+    )
 
     response = client.get("/api/costs/years-overview")
     assert response.status_code == 200
@@ -197,8 +241,12 @@ def test_years_overview_gap_in_years(client):
 def test_years_overview_replaced_meter_not_in_top_level(client):
     """A replaced meter should NOT appear as a top-level entry."""
     old_id = _create_meter(client, label="Ersetzt", meter_type="electricity_import")
-    _create_meter(client, label="Ersetzer", meter_type="electricity_import",
-                  replaces_meter_id=old_id)
+    _create_meter(
+        client,
+        label="Ersetzer",
+        meter_type="electricity_import",
+        replaces_meter_id=old_id,
+    )
 
     response = client.get("/api/costs/years-overview")
     assert response.status_code == 200
@@ -220,22 +268,42 @@ def test_years_overview_standalone_and_chain_mix(client):
     standalone_id = _create_meter(client, label="Standalone")
 
     old_id = _create_meter(client, label="Kette Alt", meter_type="gas")
-    new_id = _create_meter(client, label="Kette Neu", meter_type="gas",
-                           replaces_meter_id=old_id)
+    new_id = _create_meter(
+        client, label="Kette Neu", meter_type="gas", replaces_meter_id=old_id
+    )
 
     _create_reading(client, standalone_id, "1000.000", "2023-12-31")
     _create_reading(client, standalone_id, "1500.000", "2024-12-31")
-    _create_tariff(client, standalone_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000")
+    _create_tariff(
+        client,
+        standalone_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.30000",
+    )
 
     _create_reading(client, old_id, "0.000", "2023-12-31")
     _create_reading(client, old_id, "500.000", "2024-06-30")
     _create_reading(client, new_id, "0.000", "2024-07-01")
     _create_reading(client, new_id, "400.000", "2024-12-31")
-    _create_tariff(client, old_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.10000", gas_z_zahl="0.9612", gas_brennwert="11.482")
-    _create_tariff(client, new_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.10000", gas_z_zahl="0.9612", gas_brennwert="11.482")
+    _create_tariff(
+        client,
+        old_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.10000",
+        gas_z_zahl="0.9612",
+        gas_brennwert="11.482",
+    )
+    _create_tariff(
+        client,
+        new_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.10000",
+        gas_z_zahl="0.9612",
+        gas_brennwert="11.482",
+    )
 
     response = client.get("/api/costs/years-overview")
     assert response.status_code == 200

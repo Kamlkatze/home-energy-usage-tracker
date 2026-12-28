@@ -176,8 +176,12 @@ def calculate_feed_in_compensation(
     days = Decimal((to - from_).days)
 
     # Rates from the tariff (treat None as 0)
-    tier1_rate = tariff.eeg_tier1_rate if tariff.eeg_tier1_rate is not None else Decimal(0)
-    tier2_rate = tariff.eeg_tier2_rate if tariff.eeg_tier2_rate is not None else Decimal(0)
+    tier1_rate = (
+        tariff.eeg_tier1_rate if tariff.eeg_tier1_rate is not None else Decimal(0)
+    )
+    tier2_rate = (
+        tariff.eeg_tier2_rate if tariff.eeg_tier2_rate is not None else Decimal(0)
+    )
     metering_point_fee = (
         tariff.metering_point_fee_yearly
         if tariff.metering_point_fee_yearly is not None
@@ -189,15 +193,13 @@ def calculate_feed_in_compensation(
     #   − tier1_kwh × eeg_tier1_rate (repayment for tier-1 self-consumption)
     #   − tier2_kwh × eeg_tier2_rate (repayment for tier-2 self-consumption)
     gross_compensation = (
-        P * tariff.price_per_unit
-        - tier1_kwh * tier1_rate
-        - tier2_kwh * tier2_rate
+        P * tariff.price_per_unit - tier1_kwh * tier1_rate - tier2_kwh * tier2_rate
     ).quantize(_CENT, rounding=ROUND_HALF_UP)
 
     # Metering point fee, prorated for the period (annual fee × days / 365).
-    metering_point_fee_deducted = (
-        days * metering_point_fee / Decimal(365)
-    ).quantize(_CENT, rounding=ROUND_HALF_UP)
+    metering_point_fee_deducted = (days * metering_point_fee / Decimal(365)).quantize(
+        _CENT, rounding=ROUND_HALF_UP
+    )
 
     # Total compensation:
     #   gross_compensation (before the fee deduction)
@@ -271,7 +273,11 @@ def calculate_feed_in_compensation_projection(
         )
 
     P = prod_projection["projected_annual_consumption"]
-    E = exp_projection["projected_annual_consumption"] if exp_projection["projected_annual_consumption"] is not None else Decimal(0)
+    E = (
+        exp_projection["projected_annual_consumption"]
+        if exp_projection["projected_annual_consumption"] is not None
+        else Decimal(0)
+    )
     S = max(Decimal(0), P - E)
 
     threshold_kwh = P * _EEG_2009_THRESHOLD
@@ -283,8 +289,12 @@ def calculate_feed_in_compensation_projection(
     to_date = date(year, 12, 31)
     tariff = _get_feed_in_eeg2009_tariff(db, export_meter_id, from_date, to_date)
 
-    tier1_rate = tariff.eeg_tier1_rate if tariff.eeg_tier1_rate is not None else Decimal(0)
-    tier2_rate = tariff.eeg_tier2_rate if tariff.eeg_tier2_rate is not None else Decimal(0)
+    tier1_rate = (
+        tariff.eeg_tier1_rate if tariff.eeg_tier1_rate is not None else Decimal(0)
+    )
+    tier2_rate = (
+        tariff.eeg_tier2_rate if tariff.eeg_tier2_rate is not None else Decimal(0)
+    )
     metering_point_fee = (
         tariff.metering_point_fee_yearly
         if tariff.metering_point_fee_yearly is not None

@@ -7,6 +7,7 @@ wastewater_consumption = max(0, cold-water consumption - garden-water
 consumption), billed against a TariffPeriod with tariff_kind="wastewater"
 attached to the cold-water meter's id.
 """
+
 from decimal import Decimal
 
 

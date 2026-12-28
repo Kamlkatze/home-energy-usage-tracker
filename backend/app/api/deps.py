@@ -11,9 +11,7 @@ from ..models.user import UserRole
 from ..security import hash_session_token
 
 
-def get_database_session(
-    db: Session = Depends(get_db)
-) -> Generator[Session]:
+def get_database_session(db: Session = Depends(get_db)) -> Generator[Session]:
     yield db
 
 
@@ -60,12 +58,16 @@ def get_authenticated(
     return user, auth_session
 
 
-def get_current_user(user: tuple[User, AuthSession] = Depends(get_authenticated)) -> User:
+def get_current_user(
+    user: tuple[User, AuthSession] = Depends(get_authenticated),
+) -> User:
     """Return only the user for endpoints that do not need the session row."""
     return user[0]
 
 
-def get_current_admin(user: tuple[User, AuthSession] = Depends(get_authenticated)) -> User:
+def get_current_admin(
+    user: tuple[User, AuthSession] = Depends(get_authenticated),
+) -> User:
     """Require the authenticated user to have the admin role."""
     if user[0].role != UserRole.ADMIN:
         raise HTTPException(

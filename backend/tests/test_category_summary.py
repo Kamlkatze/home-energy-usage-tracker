@@ -8,6 +8,7 @@ multi-period tariff logic. Wastewater is derived from the cold-water
 chains (cold - garden) and billed against the wastewater tariff attached
 to the cold-water meters.
 """
+
 from decimal import Decimal
 
 
@@ -29,9 +30,16 @@ def _create_reading(client, meter_id, value, reading_date):
 
 
 def _create_tariff(
-    client, meter_id, valid_from, valid_to, price_per_unit,
-    base_fee_monthly=None, metering_fee_monthly=None,
-    tariff_kind="consumption", gas_z_zahl=None, gas_brennwert=None,
+    client,
+    meter_id,
+    valid_from,
+    valid_to,
+    price_per_unit,
+    base_fee_monthly=None,
+    metering_fee_monthly=None,
+    tariff_kind="consumption",
+    gas_z_zahl=None,
+    gas_brennwert=None,
 ):
     payload = {
         "meter_id": meter_id,
@@ -54,7 +62,8 @@ def _create_tariff(
 
 def _get_summary(client, from_, to):
     return client.get(
-        "/api/costs/category-summary", params={"from": from_, "to": to},
+        "/api/costs/category-summary",
+        params={"from": from_, "to": to},
     )
 
 
@@ -96,16 +105,44 @@ def test_category_summary_all_categories(client):
     _create_reading(client, gas, "500.000", "2024-01-10")
     _create_reading(client, gas, "620.000", "2024-03-10")
 
-    _create_tariff(client, e1, "2024-01-01", "2024-12-31", "0.30000",
-                   base_fee_monthly="10.00", metering_fee_monthly="2.00")
-    _create_tariff(client, e2, "2024-01-01", "2024-12-31", "0.25000",
-                   base_fee_monthly="6.00", metering_fee_monthly="1.00")
+    _create_tariff(
+        client,
+        e1,
+        "2024-01-01",
+        "2024-12-31",
+        "0.30000",
+        base_fee_monthly="10.00",
+        metering_fee_monthly="2.00",
+    )
+    _create_tariff(
+        client,
+        e2,
+        "2024-01-01",
+        "2024-12-31",
+        "0.25000",
+        base_fee_monthly="6.00",
+        metering_fee_monthly="1.00",
+    )
     _create_tariff(client, cold, "2024-01-01", "2024-12-31", "2.00000")
-    _create_tariff(client, cold, "2024-01-01", "2024-12-31", "2.10000",
-                   base_fee_monthly="6.00", tariff_kind="wastewater")
-    _create_tariff(client, gas, "2024-01-01", "2024-12-31", "0.10000",
-                   base_fee_monthly="5.00", gas_z_zahl="0.95",
-                   gas_brennwert="10.0")
+    _create_tariff(
+        client,
+        cold,
+        "2024-01-01",
+        "2024-12-31",
+        "2.10000",
+        base_fee_monthly="6.00",
+        tariff_kind="wastewater",
+    )
+    _create_tariff(
+        client,
+        gas,
+        "2024-01-01",
+        "2024-12-31",
+        "0.10000",
+        base_fee_monthly="5.00",
+        gas_z_zahl="0.95",
+        gas_brennwert="10.0",
+    )
 
     response = _get_summary(client, "2024-01-10", "2024-03-10")
     assert response.status_code == 200, response.text
@@ -175,8 +212,9 @@ def test_category_summary_partial_categories(client):
     meter_id = _create_meter(client, "electricity_import", "Nur Strom")
     _create_reading(client, meter_id, "1000.000", "2024-01-01")
     _create_reading(client, meter_id, "1100.000", "2024-06-01")
-    _create_tariff(client, meter_id, "2024-01-01", None, "0.30000",
-                   base_fee_monthly="10.00")
+    _create_tariff(
+        client, meter_id, "2024-01-01", None, "0.30000", base_fee_monthly="10.00"
+    )
 
     response = _get_summary(client, "2024-01-01", "2024-12-31")
     assert response.status_code == 200
@@ -213,8 +251,15 @@ def test_category_summary_wastewater_garden_exceeds_cold(client):
     _create_reading(client, garden, "50.000", "2024-01-10")
     _create_reading(client, garden, "200.000", "2024-03-10")
     _create_tariff(client, cold, "2024-01-01", "2024-12-31", "2.00000")
-    _create_tariff(client, cold, "2024-01-01", "2024-12-31", "2.10000",
-                   base_fee_monthly="6.00", tariff_kind="wastewater")
+    _create_tariff(
+        client,
+        cold,
+        "2024-01-01",
+        "2024-12-31",
+        "2.10000",
+        base_fee_monthly="6.00",
+        tariff_kind="wastewater",
+    )
 
     response = _get_summary(client, "2024-01-10", "2024-03-10")
     assert response.status_code == 200
@@ -235,8 +280,15 @@ def test_category_summary_garden_meter_without_readings(client):
     _create_reading(client, cold, "1150.500", "2024-03-10")
     _create_reading(client, garden, "20.000", "2025-01-10")
     _create_tariff(client, cold, "2024-01-01", "2024-12-31", "2.00000")
-    _create_tariff(client, cold, "2024-01-01", "2024-12-31", "2.10000",
-                   base_fee_monthly="6.00", tariff_kind="wastewater")
+    _create_tariff(
+        client,
+        cold,
+        "2024-01-01",
+        "2024-12-31",
+        "2.10000",
+        base_fee_monthly="6.00",
+        tariff_kind="wastewater",
+    )
 
     response = _get_summary(client, "2024-01-10", "2024-03-10")
     assert response.status_code == 200
@@ -279,8 +331,9 @@ def test_category_summary_gas_missing_conversion_factors(client):
     meter_id = _create_meter(client, "gas", "Gas")
     _create_reading(client, meter_id, "500.000", "2024-01-10")
     _create_reading(client, meter_id, "620.000", "2024-03-10")
-    _create_tariff(client, meter_id, "2024-01-01", "2024-12-31", "0.10000",
-                   base_fee_monthly="5.00")
+    _create_tariff(
+        client, meter_id, "2024-01-01", "2024-12-31", "0.10000", base_fee_monthly="5.00"
+    )
 
     response = _get_summary(client, "2024-01-10", "2024-03-10")
     assert response.status_code == 200
@@ -324,16 +377,19 @@ def test_category_summary_replacement_chain(client):
     adds no base fee; raw values are summed across segments and rounded once)
     """
     old_id = _create_meter(client, "electricity_import", "Alt")
-    new_id = _create_meter(client, "electricity_import", "Neu",
-                           replaces_meter_id=old_id)
+    new_id = _create_meter(
+        client, "electricity_import", "Neu", replaces_meter_id=old_id
+    )
     _create_reading(client, old_id, "1000.000", "2024-01-01")
     _create_reading(client, old_id, "1500.000", "2024-06-30")
     _create_reading(client, new_id, "1500.000", "2024-07-01")
     _create_reading(client, new_id, "1700.000", "2024-12-31")
-    _create_tariff(client, old_id, "2024-01-01", None, "0.30000",
-                   base_fee_monthly="10.00")
-    _create_tariff(client, new_id, "2024-01-01", None, "0.40000",
-                   base_fee_monthly="12.00")
+    _create_tariff(
+        client, old_id, "2024-01-01", None, "0.30000", base_fee_monthly="10.00"
+    )
+    _create_tariff(
+        client, new_id, "2024-01-01", None, "0.40000", base_fee_monthly="12.00"
+    )
 
     response = _get_summary(client, "2024-01-01", "2024-12-31")
     assert response.status_code == 200
@@ -373,8 +429,9 @@ def test_category_summary_stichtag_start_before_range(client):
     meter_id = _create_meter(client, "electricity_import", "Strom")
     _create_reading(client, meter_id, "1000.000", "2025-10-21")
     _create_reading(client, meter_id, "1150.500", "2026-10-22")
-    _create_tariff(client, meter_id, "2025-01-01", None, "0.30000",
-                   base_fee_monthly="10.00")
+    _create_tariff(
+        client, meter_id, "2025-01-01", None, "0.30000", base_fee_monthly="10.00"
+    )
 
     response = _get_summary(client, "2025-10-22", "2026-10-22")
     assert response.status_code == 200
@@ -401,8 +458,9 @@ def test_category_summary_start_fallback_first_reading_in_range(client):
     meter_id = _create_meter(client, "electricity_import", "Neu installiert")
     _create_reading(client, meter_id, "500.000", "2024-06-01")
     _create_reading(client, meter_id, "600.000", "2024-09-01")
-    _create_tariff(client, meter_id, "2024-01-01", None, "0.30000",
-                   base_fee_monthly="10.00")
+    _create_tariff(
+        client, meter_id, "2024-01-01", None, "0.30000", base_fee_monthly="10.00"
+    )
 
     response = _get_summary(client, "2024-01-01", "2024-12-31")
     assert response.status_code == 200

@@ -2,22 +2,24 @@
 
 ## 1. Tech Stack (actual, verified)
 
-| Layer | Technology | Version | Notes |
+Versions below are the exact locked versions from `package-lock.json`, verified on 2026-12-28; the declared ranges live in `package.json`.
+
+| Layer | Technology | Locked version | Notes |
 |---|---|---|---|
-| Framework | React | ^19.3.0 | SPA, no SSR/Next.js; upgraded from 18.2.0 on Sept 22, 2026 (see section 11) |
-| Build tool | Vite | ^7.3.6 | + `@vitejs/plugin-react` |
-| Language | TypeScript | ^5.9.3 | strict mode via tsconfig |
-| Routing | react-router-dom | ^6.20.1 | `<BrowserRouter>` with `<Routes>`; `future={{ v7_startTransition: true, v7_relativeSplatPath: true }}` enables the v7 opt-in flags and silences the v7 deprecation warnings (also set on the test `MemoryRouter`s) |
-| HTTP client | axios | ^1.6.0 | single `apiClient` instance |
-| Charting | recharts | ^2.10.0 | `LineChart` on meter detail page |
-| Icons | lucide-react | ^1.47.0 | used in nav, home cards, forms; upgraded from 0.303.0 for React 19 peer support (all previously used icon exports still exist) |
-| Date utils | – | – | not used (`date-fns` was removed in "Removed unused imports and dead code from frontend") |
-| CSS | Tailwind CSS | ^3.3.6 | with `tailwindcss-animate`, `postcss` + `autoprefixer` |
-| UI primitives | shadcn/ui style | – | hand-written, not installed via CLI (button, card, checkbox, input, label, select, table, textarea) |
-| Utility | class-variance-authority | ^0.7.0 | used in button variants |
-| Utility | clsx + tailwind-merge | ^2.0.0 | `cn()` helper in `lib/utils.ts` |
-| Linting | ESLint | ^9.39.5 (flat config `eslint.config.js`) | Uses `@eslint/js`, `typescript-eslint`, `eslint-plugin-react`, `react-hooks@7.x`, `react-refresh`, `jsx-a11y`; no Prettier; see **ESLint React Hooks Status** below |
-| Testing | Vitest | ^3.2.7 | + `@testing-library/react` ^16 (with explicit peer `@testing-library/dom` ^10) + `jsdom` 30+; smoke tests only (see section 8) |
+| Framework | React | 19.3.1 | SPA, no SSR/Next.js; upgraded from 18.2.0 on Sept 22, 2026 (see section 11) |
+| Build tool | Vite | 8.4.6 | With `@vitejs/plugin-react` 6.1.2 |
+| Language | TypeScript | 6.0.3 | Strict mode via `tsconfig` |
+| Routing | `react-router` | 7.18.5 | `<BrowserRouter>`, `<Routes>` and `<Route>`; no v6 `future` flags |
+| HTTP client | axios | 1.23.0 | Single `apiClient` instance |
+| Charting | Recharts | 3.10.1 | `LineChart` on the four chart routes |
+| Icons | lucide-react | 1.65.0 | Used in nav, home cards and forms; React 19 peer support |
+| Date utils | – | – | Not used (`date-fns` was removed in "Removed unused imports and dead code from frontend") |
+| CSS | Tailwind CSS | 4.3.3 | With `@tailwindcss/postcss` 4.3.3 and PostCSS 8.5.35; no `tailwindcss-animate` or Autoprefixer |
+| UI primitives | shadcn/ui style | – | Hand-written, not installed via CLI (button, card, checkbox, input, label, select, table, textarea) |
+| Utility | class-variance-authority | 0.7.1 | Used in button variants |
+| Utility | clsx + tailwind-merge | 2.1.1 + 2.6.1 | `cn()` helper in `lib/utils.ts` |
+| Linting | ESLint | 9.39.5 | Flat config `eslint.config.js`; `typescript-eslint` 8.77.0 and `react-hooks` 7.1.1; no Prettier; see section 7 |
+| Testing | Vitest | 5.0.5 | `@vitest/ui` and `@vitest/coverage-v8` 5.0.5, Testing Library React 16.3.3, explicit `@testing-library/dom` 10.4.2 and jsdom 30.1.3; smoke, focused, unit and real-App integration tests (see section 8) |
 
 **Not used:** no date utility library is installed.
 
@@ -107,7 +109,7 @@ All follow the shadcn/ui pattern (Tailwind + `cn()` helper, forwardRef, displayN
 |---|---|---|
 | `useAuth` | `hooks/useAuth.ts` | Access to the auth context (`{ user, loading, login, logout }`). Throws when used outside the `AuthProvider` (in `context/AuthContext.tsx`). The context object itself lives in `context/authContext.ts` (react-refresh/only-export-components: provider file must export only components). On mount the provider runs the initial `GET /api/auth/me` check; it also listens for the `auth:unauthorized` window event (dispatched by the 401 interceptor in `client.ts`) and drops the user. |
 | `useMeterTypes` | `hooks/useMeterTypes.ts` | Fetches meter types from `GET /api/meters/types` once per session (module-level cache). Returns `MeterTypeInfo[]`. Also exports `meterTypeLabel()` helper. |
-| `useFetch` | `hooks/useFetch.ts` | Generic data-fetching hook used by **all 11 route pages**: `useFetch<T>(fetchFn, deps) => { data, loading, error }`. Auto-fetches on mount and whenever `deps` change. All state updates happen inside Promise callbacks (React 19 lint-compliant, no `set-state-in-effect` violations), stale/abandoned responses are ignored via an `active` flag, errors land in `error` (message string) and are logged centrally once via `console.error`. See section 11 for the rationale and usage patterns. |
+| `useFetch` | `hooks/useFetch.ts` | Generic data-fetching hook used by **13 page components** plus `Footer`: `useFetch<T>(fetchFn, deps) => { data, loading, error }`. Auto-fetches on mount and whenever `deps` change. All state updates happen inside Promise callbacks (React 19 lint-compliant, no `set-state-in-effect` violations), stale/abandoned responses are ignored via an `active` flag, errors land in `error` (message string) and are logged centrally once via `console.error`. See section 11 for the rationale and usage patterns. |
 | `useColumnSort` | `hooks/useColumnSort.ts` | Reusable sorting state for tables. `useColumnSort(initialKey, initialDir='desc') => { sort, toggleSort }` + the pure helper `sortRows(rows, sort, getValue)`. `getValue(row, key)` returns `string | number | null` per sort key (nulls sort last); dates are compared as strings (works for `YYYY-MM-DD`). Used by `TariffList` (manual override of a default composite sort) and `AdvancePaymentList` (default newest first). |
 
 ### Lib
@@ -124,7 +126,7 @@ Defines: `MeterType`, `TariffKind`, `MeterTypeInfo`, `Meter`, `Reading`, `Tariff
 
 - **Pattern:** Plain axios instance (`api/client.ts`) with module-level API objects (no React Query, no generated client, no custom fetch wrapper).
 - **Auth:** the instance is created with `withCredentials: true` (session cookie also travels in the cross-origin dev setup) and registers a response interceptor that dispatches an `auth:unauthorized` window event on any 401 outside the auth flow (`/api/auth/login|logout|me` are exempt) – the `AuthContext` listens for it and drops the user so the route guard redirects to `/login`. There is no token storage in JS: authentication relies entirely on the HttpOnly session cookie.
-- **Base URL:** `import.meta.env.VITE_API_URL || ''` – empty string means same-origin, relying on the Vite dev proxy or nginx reverse proxy in production.
+- **Base URL:** `import.meta.env.VITE_API_URL || ''` – an empty/unset value means same-origin, relying on the Vite dev proxy or nginx reverse proxy in production. Native Vite reads `frontend/.env` and the shell environment, not the root `.env`; setting an absolute `VITE_API_URL` there optionally bypasses the dev proxy.
 - **Dev proxy** (`vite.config.ts`): `/api` → `process.env.VITE_PROXY_TARGET` (falls back to `http://localhost:8000`). Containerized dev (`docker-compose.dev.yml`) sets `VITE_PROXY_TARGET: http://backend:8000` so the frontend container reaches the backend via its docker-compose service name; the backend mounts routes under `/api`, so the path is passed through without rewriting.
 
 ### API objects and endpoints consumed
@@ -167,7 +169,7 @@ The following backend endpoints/features have **zero** frontend representation:
 
 - **Config:** Flat config `eslint.config.js` (ESLint 9, since the Sept 2026 toolchain upgrade — the old `.eslintrc.cjs` was removed). Plugins: `@eslint/js`, `typescript-eslint`, `react`, `react-hooks@7.x`, `react-refresh`, `jsx-a11y`.
 - **Scripts:** `npm run lint` (fails on warnings via `--max-warnings 0`), `npm run lint:fix` (safe autofix only).
-- **Rule philosophy:** Recommended sets for TS/React/React-hooks/jsx-a11y are enabled. Noisy/strict stylistic rules are relaxed (`explicit-module-boundary-types` off, `no-explicit-any` as warning, `react/prop-types` off since TypeScript validates). `jsx-a11y/recommended` rules are all set to **warn** (not error) so a11y issues don't block the build for a solo dev. There is **no Prettier** in this project.
+- **Rule philosophy:** Recommended sets for TS/React/React-hooks/jsx-a11y are enabled. Noisy/strict stylistic rules are relaxed (`explicit-module-boundary-types` off, `no-explicit-any` as warning, `react/prop-types` off since TypeScript validates). `jsx-a11y/recommended` rules are configured as **warn**, but `--max-warnings 0` makes every warning fail `npm run lint`. There is **no Prettier** in this project.
 - **No autofixer for `react/no-unescaped-entities`:** this rule is not auto-fixable, so `npm run lint:fix` cannot repair it — such occurrences must be escaped manually (e.g. `"` → `&quot;`) in JSX text.
 - **Handling `jsx-a11y` warnings:** fix them in the order below, then confirm `npm run lint` is clean:
   1. **Prefer a semantic fix** when the element is genuinely misused (e.g. a clickable non-interactive `<div>` → a real `<button type="button">`, as done for the dialog backdrop). This is the durable solution and keeps the markup honest.
@@ -176,9 +178,9 @@ The following backend endpoints/features have **zero** frontend representation:
 
 ## 8. Tests (Vitest)
 
-Vitest is the render-safety net for dependency migrations (Vite 7, React 19) — the smoke tests exist to detect *"the app no longer renders"*. In addition, a set of **focused component tests** (`src/test/*.test.tsx`) assert specific behaviours of key interactions (e.g. the meter-form predecessor filter and the YearsOverview m³ formatting), and **unit tests** (`src/test/*.test.ts`) cover the API layer (`client`, `advancePaymentsApi` — the global API mocks are disabled per file and the `axios` module is mocked instead, so the real client runs against a stubbed HTTP layer) and `useColumnSort`.
+Vitest is the render-safety net for dependency migrations (Vite 8, React 19). The suite contains route smoke tests, **focused component/hook tests** (`src/test/*.test.tsx`) for key interactions, **unit tests** (`src/test/*.test.ts`) for the API layer and hooks, and **real-App integration tests** for lazy routes, deep links, authentication/admin guards and both Suspense boundaries. Client-focused unit tests disable the global API mocks per file and mock `axios`, so the real client runs against a stubbed HTTP layer.
 
-**Stack (current):** `vitest ^3.2.7`, `@vitest/ui ^3`, `@vitest/coverage-v8 ^3.2.7`, `@testing-library/react ^16` (+ explicit peer `@testing-library/dom ^10`), `@testing-library/jest-dom ^6`, `@testing-library/user-event ^14`, `jsdom ^30`. Note: `@testing-library/dom` must stay an explicit devDependency — `@testing-library/react` only declares it as a peer, and installs with `--legacy-peer-deps` (or `--omit=peer`) silently drop it.
+**Stack (current, locked):** `vitest` 5.0.5, `@vitest/ui` 5.0.5, `@vitest/coverage-v8` 5.0.5, `@testing-library/react` 16.3.3 (+ explicit peer `@testing-library/dom` 10.4.2), `@testing-library/jest-dom` 6.9.1, `@testing-library/user-event` 14.6.8 and `jsdom` 30.1.3. Note: `@testing-library/dom` must stay an explicit devDependency — `@testing-library/react` only declares it as a peer, and installs with `--legacy-peer-deps` (or `--omit=peer`) silently drop it.
 
 **`vite.config.ts` rule:** type the `test` block with `/// <reference types="vitest/config" />` and import `defineConfig` from `'vite'` — never from `'vitest/config'`. The dev container runs vite from a persistent `node_modules` volume, and a runtime import of vitest makes the whole dev server crash at config load if that volume predates Vitest (see AGENTS.md learning 30). `Dockerfile.dev` mitigates this by running `npm ci` on start whenever `node_modules` is missing or `package-lock.json` is newer than the install marker.
 
@@ -193,9 +195,9 @@ Vitest is the render-safety net for dependency migrations (Vite 7, React 19) —
 | `npm run test:watch` | Watch mode, re-runs on file changes. |
 | `npm run test:ui` | Interactive browser UI (via `@vitest/ui`). |
 
-Currently: **203 tests, all green** — 20 route smoke tests across `src/test/smoke/` (13 files, one per top-level route component), 102 focused component tests in `src/test/*.test.tsx` (AddReading, AdminUsers, AuthContext, BackupRestore, EditMeterModal, Footer, Login, MeterForm, NavDropdown, Profile, TariffForm, YearDetail, YearsOverview), and 81 unit tests for the API layer and hooks in `src/test/*.test.ts` (client, authApi, advancePaymentsApi, useColumnSort).
+Currently (2026-12-28): **245/245 tests in 36 files, all green** — 20 route smoke tests in 13 files under `src/test/smoke/`, 114 focused tests in 16 root TSX files, 88 unit tests in 5 root TS files (`client`, `authApi`, `advancePaymentsApi`, `errors`, `useColumnSort`), and 23 real-App integration/Suspense tests in `App.integration.test.tsx` and `AppSuspense.test.tsx`.
 
-**Coverage (Sept 27 2026):** overall **72.1 % statements/lines**, **74.2 % branches**, **53.1 % functions** (`@vitest/coverage-v8`, provider `v8`). Configured in the `test.coverage` block of `vite.config.ts` — `reporter: ['text', 'html']`, report written to `coverage/`. Excluded from the report: `src/test/`, `*.test.*`, `*.d.ts`, `src/main.tsx` (entry point), `src/vite-env.d.ts`, `dist/`, and config files (`vite.config.ts`, `tailwind.config.*`, `postcss.config.*`, `eslint.config.*`). `src/api/client.ts`, `src/api/advancePaymentsApi.ts` and `src/hooks/useColumnSort.ts` are at **100 %** across all metrics; the remaining gaps are page/component rendering logic that is only smoke-tested.
+**Coverage (2026-12-28):** overall **78.00 % statements** (1780/2282), **58.82 % branches** (1037/1763), **72.11 % functions** (463/642), and **79.38 % lines** (1667/2100), measured with `@vitest/coverage-v8` provider `v8`. Configured in the `test.coverage` block of `vite.config.ts` — `reporter: ['text', 'html']`, report written to `coverage/`. Excluded from the report: `src/test/`, `*.test.*`, `*.d.ts`, `src/main.tsx` (entry point), `src/vite-env.d.ts`, `dist/`, and config files (`vite.config.ts`, `tailwind.config.*`, `postcss.config.*`, `eslint.config.*`). `src/api/advancePaymentsApi.ts` and `src/hooks/useColumnSort.ts` are at **100 %** across all metrics; `src/api/client.ts` currently measures **84.44 % statements**, **68.57 % branches**, **82.97 % functions**, and **84.21 % lines**.
 
 ### How the suite is organised
 
@@ -207,12 +209,15 @@ src/test/
 │                     #   (incl. authApi, adminApi — AUTH_USER/ADMIN_USER_* fixtures)
 ├── utils.tsx         # renderWithProviders() helper (MemoryRouter only –
 │                     #   auth-dependent tests wrap <AuthProvider> manually)
-├── *.test.ts(x)      # focused component tests + unit tests for API layer/hooks
-│                     #   (AddReading, AdminUsers, AuthContext, BackupRestore, EditMeterModal,
-│                     #   Footer, Login, MeterForm, NavDropdown, Profile, TariffForm,
-│                     #   YearDetail, YearsOverview; client, authApi, advancePaymentsApi,
-│                     #   useColumnSort)
-└── smoke/            # one *.test.tsx per route component
+├── App.integration.test.tsx
+│                     # 21 tests against the real App route graph, lazy pages and guards
+├── AppSuspense.test.tsx
+│                     # 2 deterministic tests for the login/content Suspense boundaries
+├── *.test.ts(x)      # 114 further focused tests in 16 TSX files (including
+│                     #   AdvancePaymentForm/List and useMeterTypes) + 88 unit tests
+│                     #   in 5 TS files: client, authApi, advancePaymentsApi, errors,
+│                     #   useColumnSort
+└── smoke/            # 20 route smoke tests in 13 files
 ```
 
 Unit tests that unmock the real client (`client.test.ts`, `authApi.test.ts`,
@@ -256,19 +261,14 @@ The migration to `eslint-plugin-react-hooks` 7.x introduced four new strict rule
 - `react-hooks/refs`: Detects ref mutations or accesses during render
 - `react-hooks/purity`: Detects pure function violations in effects
 
-**Status (updated Sept 22, 2026): ✅ RESOLVED.** The 18 errors (9× `set-state-in-effect`, 5× `immutability`, 3× `purity`, 1× `refs`) across the 10 pages above plus 5 component errors were fixed as part of the React 18 → 19 upgrade with the new `useFetch` hook — see **section 11**. Current lint state: **0 errors, 38 warnings**.
+**Status (updated Sept 22, 2026): ✅ RESOLVED.** The 18 errors (9× `set-state-in-effect`, 5× `immutability`, 3× `purity`, 1× `refs`) across the 10 pages above plus 5 component errors were fixed as part of the React 18 → 19 upgrade with the new `useFetch` hook — see **section 11**.
 
-**Remaining Warnings (38):**
-- `@typescript-eslint/no-explicit-any`: 29 (pre-existing, out of scope; the custom-range/shared refactor removed 12 further `any` usages that were duplicated in the three year-detail tooltip components)
-- `no-console`: 8 (was 14 — the migration removed 7 per-page fetch logs; `useFetch` adds 1 central error log)
-- `react-refresh/only-export-components`: 1 (pre-existing)
-
-The 3 pre-existing `react-hooks/exhaustive-deps` warnings were eliminated alongside the migration.
+**Current verification (2026-12-28): 0 errors, 0 warnings.** `npm run lint` exits 0 with `--max-warnings 0`; no known ESLint warnings remain. The 3 pre-existing `react-hooks/exhaustive-deps` warnings were eliminated alongside the migration.
 
 **Configuration Files:**
 - `eslint.config.js`: Flat config format for ESLint 9+ (replaces `.eslintrc.cjs`)
 - `vite.config.ts`: Includes test globals for Vitest (describe, it, expect, etc.)
-- `tsconfig.json`: Unchanged, compatible with TypeScript 5.9.3
+- `tsconfig.json`: Strict configuration compatible with TypeScript 6.0.3
 
 ## 10. Known Issues / TODOs
 
@@ -286,19 +286,20 @@ The 3 pre-existing `react-hooks/exhaustive-deps` warnings were eliminated alongs
 
 ### Versions
 
+This table records the September 2026 migration itself; see section 1 for the current locked versions.
+
 | Package | Before | After |
 |---|---|---|
 | react / react-dom | ^18.2.0 (18.3.1) | **^19.3.0** |
 | @types/react / @types/react-dom | ^18.x | **^19.3.0** |
 | lucide-react | ^0.303.0 | **^1.47.0** — 0.303 declares peer `react ≤18` only and broke `npm ci` in both Dockerfiles (ERESOLVE); 1.x declares React 19. All 26 icons used in the app still exist (tsc-verified, browser-verified). |
 | @testing-library/dom | (transitive only) | **^10.4.2 explicit** — peer of RTL 16; had been dropped by a `--legacy-peer-deps` install |
-| react-router-dom, recharts, vite | unchanged | unchanged |
 
 `main.tsx` (`createRoot`) is React 19-compatible without changes. UI, routes and behaviour are visually identical.
 
 ### New hook: `src/hooks/useFetch.ts`
 
-`useFetch<T>(fetchFn, deps = []) => { data, loading, error }` — now used by **all 11 route pages** (AddReading, AdvancePaymentForm, AdvancePaymentList, CustomRange, MeterDetail, MeterForm, MeterList, TariffForm, TariffList, YearDetail, YearsOverview).
+`useFetch<T>(fetchFn, deps = []) => { data, loading, error }` — currently used by **13 page components** (AddReading, AdminUsers, AdvancePaymentForm, AdvancePaymentList, BackupRestore, CustomRange, MeterDetail, MeterForm, MeterList, TariffForm, TariffList, YearDetail, YearsOverview) and `Footer`.
 
 Design constraints (driven by `eslint-plugin-react-hooks@7.1.1` rules):
 - All `setState` calls happen **only inside Promise callbacks** — never synchronously in the effect body (`set-state-in-effect`). The `loading` reset on dep-change/refetch uses a microtask (`void Promise.resolve().then(...)`).
@@ -320,7 +321,7 @@ Design constraints (driven by `eslint-plugin-react-hooks@7.1.1` rules):
 
 `frontend/Dockerfile` and `frontend/Dockerfile.dev` run `npm ci` with **strict peer resolution**. A local `npm install --legacy-peer-deps` masks peer conflicts — after the React 19 bump, both image builds failed with `ERESOLVE` (lucide-react). Verified fix procedure: bump the offending dependency, then `npm ci` in a scratch copy of `package.json`+`package-lock.json`, then `docker compose build`. Both dev and prod images build and run against the live backend afterwards.
 
-### Known non-regressions
+### Validation after migration
 
-- React 19 dev console warning `Each child in a list should have a unique "key" prop … from Line` (Recharts 2.15 internals): **pre-existing**, reproduced identically with the old code under React 19. Recharts 3.x would remove it but is out of scope.
-- Validation after migration: `npm run build` ✅, `tsc --noEmit` ✅, 12/12 Vitest smoke tests ✅, ESLint 0 errors, prod container verified in headless Chromium (MeterList, YearDetail render live data; no unexpected console errors).
+- September 2026 migration checkpoint: `npm run build`, `tsc --noEmit`, 12/12 Vitest smoke tests and ESLint with 0 errors passed; the prod container was verified in headless Chromium (MeterList and YearDetail rendered live data without unexpected console errors).
+- Current test, coverage and lint results are documented in sections 8 and 9.

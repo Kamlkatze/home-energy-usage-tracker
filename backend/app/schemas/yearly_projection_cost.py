@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 class YearlyProjectionWithCostResponse(BaseModel):
     """Response schema for yearly projection with cost calculation."""
-    
+
     meter_id: int
     year: int
     unit: str

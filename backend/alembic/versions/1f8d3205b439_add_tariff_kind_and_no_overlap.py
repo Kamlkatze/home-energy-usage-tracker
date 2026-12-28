@@ -19,23 +19,24 @@ manually after resolving any such rows if ever needed.
 btree_gist is NOT dropped in downgrade(): other parts of the schema may depend
 on it later, and leaving an unused extension installed is harmless.
 """
+
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = '1f8d3205b439'
-down_revision = '7fb51c659cf1'
+revision = "1f8d3205b439"
+down_revision = "7fb51c659cf1"
 branch_labels = None
 depends_on = None
 
 TARIFF_KIND_VALUES = (
-    'consumption',
-    'base_fee',
-    'feed_in',
-    'self_consumption',
-    'metering_fee',
+    "consumption",
+    "base_fee",
+    "feed_in",
+    "self_consumption",
+    "metering_fee",
 )
 
 # create_type=False: the type is created explicitly below. Unlike
@@ -43,7 +44,7 @@ TARIFF_KIND_VALUES = (
 # op.add_column does not create native enum types by itself.
 tariff_kind_enum = postgresql.ENUM(
     *TARIFF_KIND_VALUES,
-    name='tariffkind',
+    name="tariffkind",
     create_type=False,
 )
 
@@ -54,8 +55,9 @@ def _conflicting_rows(conn):
     NULL valid_to means open-ended (upper bound +infinity); both bounds are
     inclusive, matching daterange(valid_from, valid_to, '[]').
     """
-    return conn.execute(sa.text(
-        """
+    return conn.execute(
+        sa.text(
+            """
         SELECT a.meter_id, a.tariff_kind, a.valid_from, a.valid_to,
                b.id AS other_id,
                b.valid_from AS other_valid_from, b.valid_to AS other_valid_to
@@ -68,7 +70,8 @@ def _conflicting_rows(conn):
          AND b.valid_from <= COALESCE(a.valid_to, 'infinity'::date)
         ORDER BY a.meter_id, a.tariff_kind, a.valid_from
         """
-    )).fetchall()
+        )
+    ).fetchall()
 
 
 def upgrade() -> None:
@@ -77,19 +80,29 @@ def upgrade() -> None:
 
     # 1. add column with a server_default so existing rows are backfilled
     op.add_column(
-        'tariff_periods',
-        sa.Column('tariff_kind', tariff_kind_enum, nullable=False,
-                  server_default='consumption'),
+        "tariff_periods",
+        sa.Column(
+            "tariff_kind",
+            tariff_kind_enum,
+            nullable=False,
+            server_default="consumption",
+        ),
     )
 
     # 2. explicit backfill (no-op for rows added under the server_default,
     #    kept as safety net for any rows inserted mid-migration)
-    op.execute("UPDATE tariff_periods SET tariff_kind = 'consumption' "
-               "WHERE tariff_kind IS NULL")
+    op.execute(
+        "UPDATE tariff_periods SET tariff_kind = 'consumption' "
+        "WHERE tariff_kind IS NULL"
+    )
 
     # 3. drop the server_default (standard NOT NULL add-column pattern)
-    op.alter_column('tariff_periods', 'tariff_kind',
-                    existing_type=tariff_kind_enum, server_default=None)
+    op.alter_column(
+        "tariff_periods",
+        "tariff_kind",
+        existing_type=tariff_kind_enum,
+        server_default=None,
+    )
 
     # 4. refuse to proceed if existing data would violate the new constraint.
     #    STOP here and report the conflicts - never modify or delete data
@@ -108,8 +121,7 @@ def upgrade() -> None:
             "Migration aborted: existing tariff_periods rows overlap within the "
             "same (meter_id, tariff_kind) and would violate the constraint "
             "excl_tariff_period_no_overlap. No data was modified.\n"
-            "Resolve these conflicts manually, then re-run the migration:\n"
-            + lines
+            "Resolve these conflicts manually, then re-run the migration:\n" + lines
         )
 
     # 5. enable btree_gist (required for scalar equality in EXCLUDE USING gist).
@@ -120,8 +132,9 @@ def upgrade() -> None:
     # 6. drop the now-redundant UNIQUE constraint (see module docstring).
     #    IF EXISTS: after a downgrade (which deliberately does NOT recreate
     #    this constraint) a re-upgrade must still work.
-    op.execute("ALTER TABLE tariff_periods "
-               "DROP CONSTRAINT IF EXISTS uq_meter_valid_from")
+    op.execute(
+        "ALTER TABLE tariff_periods DROP CONSTRAINT IF EXISTS uq_meter_valid_from"
+    )
 
     # 7. prevent overlapping periods within the same (meter_id, tariff_kind);
     #    different tariff_kind values may overlap in time. '[]' = inclusive
@@ -141,8 +154,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("ALTER TABLE tariff_periods "
-               "DROP CONSTRAINT IF EXISTS excl_tariff_period_no_overlap")
-    op.drop_column('tariff_periods', 'tariff_kind')
+    op.execute(
+        "ALTER TABLE tariff_periods "
+        "DROP CONSTRAINT IF EXISTS excl_tariff_period_no_overlap"
+    )
+    op.drop_column("tariff_periods", "tariff_kind")
     tariff_kind_enum.drop(op.get_bind(), checkfirst=True)
     # btree_gist intentionally NOT dropped (see module docstring)

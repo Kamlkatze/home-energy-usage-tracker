@@ -12,26 +12,27 @@ PostgreSQL cannot add enum values via ALTER TYPE ADD VALUE in a transaction
 block that also does DDL, so we use the same swap technique as the previous
 enum migrations: create a new type, move the column, drop the old type.
 """
+
 import sqlalchemy as sa
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = 'b65e5e4f6fbc'
-down_revision = 'd7b063605e01'
+revision = "b65e5e4f6fbc"
+down_revision = "d7b063605e01"
 branch_labels = None
 depends_on = None
 
-ENUM_NAME = 'tariffkind'
-TMP_ENUM_NAME = 'tariffkind_new'
+ENUM_NAME = "tariffkind"
+TMP_ENUM_NAME = "tariffkind_new"
 
 OLD_VALUES = (
-    'consumption',
-    'feed_in',
-    'self_consumption',
-    'wastewater',
+    "consumption",
+    "feed_in",
+    "self_consumption",
+    "wastewater",
 )
-NEW_VALUES = OLD_VALUES + ('feed_in_eeg2009',)
+NEW_VALUES = OLD_VALUES + ("feed_in_eeg2009",)
 
 
 def _swap_enum(new_values: tuple[str, ...]) -> None:
@@ -47,9 +48,22 @@ def _swap_enum(new_values: tuple[str, ...]) -> None:
 
 def upgrade() -> None:
     # 1. Add the three new EEG-specific columns
-    op.add_column('tariff_periods', sa.Column('eeg_tier1_rate', sa.Numeric(precision=10, scale=5), nullable=True))
-    op.add_column('tariff_periods', sa.Column('eeg_tier2_rate', sa.Numeric(precision=10, scale=5), nullable=True))
-    op.add_column('tariff_periods', sa.Column('metering_point_fee_yearly', sa.Numeric(precision=10, scale=2), nullable=True))
+    op.add_column(
+        "tariff_periods",
+        sa.Column("eeg_tier1_rate", sa.Numeric(precision=10, scale=5), nullable=True),
+    )
+    op.add_column(
+        "tariff_periods",
+        sa.Column("eeg_tier2_rate", sa.Numeric(precision=10, scale=5), nullable=True),
+    )
+    op.add_column(
+        "tariff_periods",
+        sa.Column(
+            "metering_point_fee_yearly",
+            sa.Numeric(precision=10, scale=2),
+            nullable=True,
+        ),
+    )
 
     # 2. Add feed_in_eeg2009 to the enum
     _swap_enum(NEW_VALUES)
@@ -60,6 +74,6 @@ def downgrade() -> None:
     _swap_enum(OLD_VALUES)
 
     # 2. Drop the three EEG-specific columns
-    op.drop_column('tariff_periods', 'metering_point_fee_yearly')
-    op.drop_column('tariff_periods', 'eeg_tier2_rate')
-    op.drop_column('tariff_periods', 'eeg_tier1_rate')
+    op.drop_column("tariff_periods", "metering_point_fee_yearly")
+    op.drop_column("tariff_periods", "eeg_tier2_rate")
+    op.drop_column("tariff_periods", "eeg_tier1_rate")

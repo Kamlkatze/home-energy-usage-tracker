@@ -13,32 +13,33 @@ expected per maintainer's confirmation). No data migration needed.
 Also adds the nullable metering_fee_monthly column for consumption tariffs,
 mirroring the existing base_fee_monthly column pattern.
 """
+
 import sqlalchemy as sa
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = 'f470c15c6414'
-down_revision = 'e6a6932b4c88'
+revision = "f470c15c6414"
+down_revision = "e6a6932b4c88"
 branch_labels = None
 depends_on = None
 
-ENUM_NAME = 'tariffkind'
-TMP_ENUM_NAME = 'tariffkind_new'
+ENUM_NAME = "tariffkind"
+TMP_ENUM_NAME = "tariffkind_new"
 
 OLD_VALUES = (
-    'consumption',
-    'base_fee',
-    'feed_in',
-    'self_consumption',
-    'metering_fee',
-    'wastewater',
+    "consumption",
+    "base_fee",
+    "feed_in",
+    "self_consumption",
+    "metering_fee",
+    "wastewater",
 )
 NEW_VALUES = (
-    'consumption',
-    'feed_in',
-    'self_consumption',
-    'wastewater',
+    "consumption",
+    "feed_in",
+    "self_consumption",
+    "wastewater",
 )
 
 
@@ -61,17 +62,19 @@ def _swap_enum(new_values: tuple[str, ...]) -> None:
 def upgrade() -> None:
     # 1. Add the metering_fee_monthly column
     op.add_column(
-        'tariff_periods',
-        sa.Column('metering_fee_monthly', sa.Numeric(precision=10, scale=2), nullable=True)
+        "tariff_periods",
+        sa.Column(
+            "metering_fee_monthly", sa.Numeric(precision=10, scale=2), nullable=True
+        ),
     )
-    
+
     # 2. Remove base_fee and metering_fee from the enum
     _swap_enum(NEW_VALUES)
 
 
 def downgrade() -> None:
     # 1. Remove the metering_fee_monthly column
-    op.drop_column('tariff_periods', 'metering_fee_monthly')
-    
+    op.drop_column("tariff_periods", "metering_fee_monthly")
+
     # 2. Restore the original enum with all values
     _swap_enum(OLD_VALUES)

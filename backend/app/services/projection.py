@@ -17,7 +17,9 @@ class ProjectionService:
     def validate_year(cls, year: int) -> None:
         """Validate year is within reasonable bounds."""
         if year < cls.MIN_YEAR or year > cls.MAX_YEAR:
-            raise ValueError(f"Jahr {year} ist außerhalb des gültigen Bereichs ({cls.MIN_YEAR}-{cls.MAX_YEAR}).")
+            raise ValueError(
+                f"Jahr {year} ist außerhalb des gültigen Bereichs ({cls.MIN_YEAR}-{cls.MAX_YEAR})."
+            )
 
     @classmethod
     def get_meter_unit(cls, db: Session, meter_id: int) -> str:
@@ -41,10 +43,7 @@ class ProjectionService:
         prev_year_end = date(year - 1, 12, 31)
         prev_year_reading = (
             db.query(Reading)
-            .filter(
-                Reading.meter_id == meter_id,
-                Reading.reading_date == prev_year_end
-            )
+            .filter(Reading.meter_id == meter_id, Reading.reading_date == prev_year_end)
             .first()
         )
 
@@ -58,7 +57,7 @@ class ProjectionService:
             .filter(
                 Reading.meter_id == meter_id,
                 Reading.reading_date >= year_start,
-                Reading.reading_date <= date(year, 12, 31)
+                Reading.reading_date <= date(year, 12, 31),
             )
             .order_by(Reading.reading_date.asc())
             .first()
@@ -68,11 +67,7 @@ class ProjectionService:
 
     @classmethod
     def find_end_reading(
-        cls,
-        db: Session,
-        meter_id: int,
-        year: int,
-        as_of_date: date
+        cls, db: Session, meter_id: int, year: int, as_of_date: date
     ) -> Reading | None:
         """Find end reading for projection calculation.
 
@@ -84,10 +79,7 @@ class ProjectionService:
             year_end = date(year, 12, 31)
             return (
                 db.query(Reading)
-                .filter(
-                    Reading.meter_id == meter_id,
-                    Reading.reading_date <= year_end
-                )
+                .filter(Reading.meter_id == meter_id, Reading.reading_date <= year_end)
                 .order_by(Reading.reading_date.desc())
                 .first()
             )
@@ -99,7 +91,7 @@ class ProjectionService:
                 .filter(
                     Reading.meter_id == meter_id,
                     Reading.reading_date <= as_of_date,
-                    Reading.reading_date >= year_start
+                    Reading.reading_date >= year_start,
                 )
                 .order_by(Reading.reading_date.desc())
                 .first()
@@ -192,7 +184,11 @@ class ProjectionService:
 
     @classmethod
     def _compute_chain_consumption(
-        cls, db: Session, chain: list[Meter], start_reading: Reading, end_reading: Reading
+        cls,
+        db: Session,
+        chain: list[Meter],
+        start_reading: Reading,
+        end_reading: Reading,
     ) -> Decimal:
         """Compute total consumption across a meter chain between two boundary readings.
 
@@ -223,7 +219,9 @@ class ProjectionService:
             transition_dates.append(first.reading_date if first else date.max)
 
         for idx, meter in enumerate(chain):
-            seg_from_date = start_reading.reading_date if idx == 0 else transition_dates[idx - 1]
+            seg_from_date = (
+                start_reading.reading_date if idx == 0 else transition_dates[idx - 1]
+            )
             if idx < len(transition_dates):
                 seg_to_date = transition_dates[idx] - timedelta(days=1)
             else:
@@ -320,7 +318,7 @@ class ProjectionService:
                 "start_reading_value": None,
                 "start_reading_date": None,
                 "basis": "insufficient_data",
-                "message": f"Nicht genügend Zählerstände im Jahr {year} vorhanden, um eine Hochrechnung zu erstellen."
+                "message": f"Nicht genügend Zählerstände im Jahr {year} vorhanden, um eine Hochrechnung zu erstellen.",
             }
 
         # Check if start and end are valid (end > start)
@@ -337,7 +335,7 @@ class ProjectionService:
                 "start_reading_value": None,
                 "start_reading_date": None,
                 "basis": "insufficient_data",
-                "message": f"Nicht genügend Zählerstände im Jahr {year} vorhanden, um eine Hochrechnung zu erstellen."
+                "message": f"Nicht genügend Zählerstände im Jahr {year} vorhanden, um eine Hochrechnung zu erstellen.",
             }
 
         # Calculate actual consumption (chain-aware)
@@ -377,10 +375,12 @@ class ProjectionService:
                     "start_reading_value": None,
                     "start_reading_date": None,
                     "basis": "insufficient_data",
-                    "message": f"Nicht genügend Zählerstände im Jahr {year} vorhanden, um eine Hochrechnung zu erstellen."
+                    "message": f"Nicht genügend Zählerstände im Jahr {year} vorhanden, um eine Hochrechnung zu erstellen.",
                 }
 
-            projected_annual = (actual_consumption / Decimal(days_elapsed)) * Decimal(365)
+            projected_annual = (actual_consumption / Decimal(days_elapsed)) * Decimal(
+                365
+            )
             message = None
 
         # Compute projected end-of-year meter reading
@@ -402,7 +402,7 @@ class ProjectionService:
             "start_reading_value": start_reading.value,
             "start_reading_date": start_reading.reading_date,
             "basis": basis,
-            "message": message
+            "message": message,
         }
 
     @classmethod

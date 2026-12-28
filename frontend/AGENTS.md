@@ -8,7 +8,9 @@ Applies to everything under `frontend/`, **in addition to** the root `AGENTS.md`
 - React 19 + TypeScript + Vite; Tailwind + shadcn-style primitives in `src/components/ui/`
 - API client/hooks in `src/hooks/`, pages in `src/pages/`
 - Prod image: `frontend/Dockerfile` (multi-stage, served by nginx); dev image: `frontend/Dockerfile.dev`
-- API base URL: production uses `/api` (nginx proxy), development uses `http://backend:8000`
+- API base URL: production and default development use same-origin `/api`; the Vite proxy targets
+  `http://backend:8000` in Compose and `http://localhost:8000` natively. An absolute `VITE_API_URL`
+  in `frontend/.env` or the shell can optionally bypass the proxy; native Vite does not read the root `.env`
 - Money/quantity values arrive from the API as **Decimal strings in JSON** – keep them as strings
   in TS types and format only for display (UI strings in German, see root AGENTS.md)
 
@@ -102,8 +104,8 @@ Applies to everything under `frontend/`, **in addition to** the root `AGENTS.md`
   `// eslint-disable-next-line jsx-a11y/<rule>` plus a one-line comment (see `card.tsx`,
   `label.tsx`). Never add these rules to a global ignore file. Baseline: 0 `jsx-a11y` warnings in
   `src/`
-- ESLint 9 flat config (`eslint.config.js`); `npm run lint` exits 1 if any warning – target is
-  **0 errors**, 38 known warnings
+- ESLint 9 flat config (`eslint.config.js`); `npm run lint` exits 1 on any error or warning –
+  baseline: **0 errors and 0 warnings**
 - TS build hygiene: keep `src/vite-env.d.ts` present; don't leave unused deps (removed
   `@radix-ui/react-slot`)
 

@@ -73,7 +73,9 @@ class RunResult:
 class CliRunner:
     """Protocol-ish base class; tests inject a fake implementation."""
 
-    async def run(self, argv: Sequence[str], env: dict[str, str] | None = None) -> RunResult:
+    async def run(
+        self, argv: Sequence[str], env: dict[str, str] | None = None
+    ) -> RunResult:
         raise NotImplementedError
 
     def stream(
@@ -89,7 +91,9 @@ class AsyncCliRunner(CliRunner):
             env.update(extra)
         return env
 
-    async def run(self, argv: Sequence[str], env: dict[str, str] | None = None) -> RunResult:
+    async def run(
+        self, argv: Sequence[str], env: dict[str, str] | None = None
+    ) -> RunResult:
         proc = await asyncio.create_subprocess_exec(
             *argv,
             stdout=asyncio.subprocess.PIPE,
@@ -97,7 +101,9 @@ class AsyncCliRunner(CliRunner):
             env=self._full_env(env),
         )
         out, err = await proc.communicate()
-        return RunResult(proc.returncode if proc.returncode is not None else -1, out, err)
+        return RunResult(
+            proc.returncode if proc.returncode is not None else -1, out, err
+        )
 
     async def stream(
         self, argv: Sequence[str], env: dict[str, str] | None = None
@@ -191,14 +197,19 @@ def parse_dump_alembic_version(content: str) -> str | None:
 
 def build_backup_filename(revision: str, now: datetime) -> str:
     safe_revision = re.sub(r"[^A-Za-z0-9_-]", "", revision) or "unknown"
-    return SQL_FILENAME_TEMPLATE.format(date=now.strftime("%Y-%m-%d"), revision=safe_revision)
+    return SQL_FILENAME_TEMPLATE.format(
+        date=now.strftime("%Y-%m-%d"), revision=safe_revision
+    )
 
 
 def _libpq_args(url: URL) -> tuple[list[str], dict[str, str]]:
     argv = [
-        "-h", str(url.host or "localhost"),
-        "-p", str(url.port or 5432),
-        "-U", str(url.username or "postgres"),
+        "-h",
+        str(url.host or "localhost"),
+        "-p",
+        str(url.port or 5432),
+        "-U",
+        str(url.username or "postgres"),
     ]
     env = {"PGPASSWORD": url.password or ""}
     return argv, env
@@ -215,7 +226,17 @@ def build_pg_dump_args(url: URL) -> tuple[list[str], dict[str, str]]:
 def build_psql_restore_args(url: URL, path: Path) -> tuple[list[str], dict[str, str]]:
     argv, env = _libpq_args(url)
     return (
-        ["psql", "-v", "ON_ERROR_STOP=1", "-q", *argv, "-d", str(url.database), "-f", str(path)],
+        [
+            "psql",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-q",
+            *argv,
+            "-d",
+            str(url.database),
+            "-f",
+            str(path),
+        ],
         env,
     )
 
@@ -374,7 +395,11 @@ class BackupService:
                 "Die Datei enthält keine erkennbare Alembic-Versionsinformation. "
                 "Bitte nur einen von dieser Anwendung erstellten Backup verwenden."
             )
-        if meta is not None and copy_revision is not None and meta.alembic_revision != copy_revision:
+        if (
+            meta is not None
+            and copy_revision is not None
+            and meta.alembic_revision != copy_revision
+        ):
             raise BackupConflictError(
                 "Der Backup-Kopf und der Inhalt der Datei stimmen nicht "
                 f"({meta.alembic_revision} vs. {copy_revision}). Datei ist beschädigt."
@@ -383,11 +408,17 @@ class BackupService:
         head, graph = await self.head_revision_and_graph()
         db_revision = await self.current_db_revision()
         if revision == db_revision:
-            return DumpValidation(revision=revision, needs_upgrade=False, head_revision=head)
+            return DumpValidation(
+                revision=revision, needs_upgrade=False, head_revision=head
+            )
         if revision == head:
-            return DumpValidation(revision=revision, needs_upgrade=False, head_revision=head)
+            return DumpValidation(
+                revision=revision, needs_upgrade=False, head_revision=head
+            )
         if is_ancestor(graph, revision, head):
-            return DumpValidation(revision=revision, needs_upgrade=True, head_revision=head)
+            return DumpValidation(
+                revision=revision, needs_upgrade=True, head_revision=head
+            )
         if revision not in graph:
             raise BackupConflictError(
                 f"Der Backup wurde mit einer unbekannten Datenbankversion "
@@ -418,7 +449,9 @@ class BackupService:
             try:
                 await asyncio.to_thread(self._reset_schema_sync, maint_url, url)
                 await self._run_psql(url, path)
-                upgraded_to = validation.head_revision if validation.needs_upgrade else ""
+                upgraded_to = (
+                    validation.head_revision if validation.needs_upgrade else ""
+                )
                 if validation.needs_upgrade:
                     await asyncio.to_thread(self._upgrade_head_sync)
             except Exception as exc:
@@ -524,7 +557,7 @@ class BackupService:
             files = sorted(backup_dir.glob("safety-*.sql"), reverse=True)
         except OSError:
             return
-        for stale in files[settings.BACKUP_KEEP_SAFETY:]:
+        for stale in files[settings.BACKUP_KEEP_SAFETY :]:
             try:
                 stale.unlink()
             except OSError:

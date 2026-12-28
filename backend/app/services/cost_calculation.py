@@ -18,7 +18,9 @@ _CENT = Decimal("0.01")
 
 
 def _prorate_monthly(
-    monthly_amount: Decimal, inclusive_start: date, exclusive_end: date,
+    monthly_amount: Decimal,
+    inclusive_start: date,
+    exclusive_end: date,
 ) -> Decimal:
     """Prorate a monthly amount over an inclusive-start, exclusive-end date range using
     calendar-accurate month lengths. Full months count as 1 each; partial months are
@@ -47,6 +49,7 @@ def _prorate_monthly(
         current = period_end
 
     return total
+
 
 # Gas meters record consumption in m³ but gas contracts bill in €/kWh;
 # the missing conversion factors are a data quality error surfaced wherever
@@ -90,7 +93,10 @@ def _combine_messages(*messages: str | None) -> str | None:
 
 
 def _compute_cost_fields(
-    consumption: Decimal, tariff: models.TariffPeriod, from_: date, to: date,
+    consumption: Decimal,
+    tariff: models.TariffPeriod,
+    from_: date,
+    to: date,
 ) -> tuple[Decimal, Decimal]:
     """Compute (base_fee_total, total_cost) for a single tariff period.
 
@@ -113,7 +119,8 @@ def _compute_cost_fields(
     base_fee_total = base_fee_total_raw.quantize(_CENT, rounding=ROUND_HALF_UP)
     fixed_cost_raw = base_fee_total_raw + metering_fee_total_raw
     total_cost = (consumption * tariff.price_per_unit + fixed_cost_raw).quantize(
-        _CENT, rounding=ROUND_HALF_UP,
+        _CENT,
+        rounding=ROUND_HALF_UP,
     )
     return base_fee_total, total_cost
 
@@ -156,7 +163,9 @@ def _accumulate_costs(
         period_start = max(from_, tariff.valid_from)
         period_end = to
         if tariff.valid_to is not None:
-            period_end = min(to, tariff.valid_to + timedelta(days=1))  # valid_to inclusive
+            period_end = min(
+                to, tariff.valid_to + timedelta(days=1)
+            )  # valid_to inclusive
 
         overlap_days = Decimal((period_end - period_start).days)
         if overlap_days <= 0:
@@ -175,14 +184,18 @@ def _accumulate_costs(
             )
 
         base_fee_monthly = (
-            tariff.base_fee_monthly if tariff.base_fee_monthly is not None else Decimal(0)
+            tariff.base_fee_monthly
+            if tariff.base_fee_monthly is not None
+            else Decimal(0)
         )
         metering_fee_monthly = (
             tariff.metering_fee_monthly
             if tariff.metering_fee_monthly is not None
             else Decimal(0)
         )
-        base_fee_total_raw += _prorate_monthly(base_fee_monthly, period_start, period_end)
+        base_fee_total_raw += _prorate_monthly(
+            base_fee_monthly, period_start, period_end
+        )
         metering_fee_total_raw += _prorate_monthly(
             metering_fee_monthly, period_start, period_end
         )

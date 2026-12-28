@@ -12,25 +12,26 @@ restores the original 5-value enum; if rows with tariff_kind='wastewater'
 were created meanwhile, the USING cast fails loudly instead of silently
 corrupting data.
 """
+
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = 'e6a6932b4c88'
-down_revision = '504b78afc834'
+revision = "e6a6932b4c88"
+down_revision = "504b78afc834"
 branch_labels = None
 depends_on = None
 
-ENUM_NAME = 'tariffkind'
-TMP_ENUM_NAME = 'tariffkind_new'
+ENUM_NAME = "tariffkind"
+TMP_ENUM_NAME = "tariffkind_new"
 
 OLD_VALUES = (
-    'consumption',
-    'base_fee',
-    'feed_in',
-    'self_consumption',
-    'metering_fee',
+    "consumption",
+    "base_fee",
+    "feed_in",
+    "self_consumption",
+    "metering_fee",
 )
-NEW_VALUES = OLD_VALUES + ('wastewater',)
+NEW_VALUES = OLD_VALUES + ("wastewater",)
 
 
 def _swap_enum(new_values: tuple[str, ...]) -> None:

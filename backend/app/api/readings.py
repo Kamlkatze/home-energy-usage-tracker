@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -38,7 +37,7 @@ def create_reading(
     meter = db.query(models.Meter).filter(models.Meter.id == reading.meter_id).first()
     if meter is None:
         raise HTTPException(status_code=404, detail="Meter not found")
-    
+
     db_reading = models.Reading(**reading.model_dump())
     db.add(db_reading)
     db.commit()
@@ -52,21 +51,27 @@ def update_reading(
     reading_update: schemas.ReadingUpdate,
     db: Session = Depends(get_database_session),
 ):
-    db_reading = db.query(models.Reading).filter(models.Reading.id == reading_id).first()
+    db_reading = (
+        db.query(models.Reading).filter(models.Reading.id == reading_id).first()
+    )
     if db_reading is None:
         raise HTTPException(status_code=404, detail="Reading not found")
-    
+
     update_data = reading_update.model_dump(exclude_unset=True)
-    
+
     # Check if meter_id is being updated and if the new meter exists
     if "meter_id" in update_data:
-        meter = db.query(models.Meter).filter(models.Meter.id == update_data["meter_id"]).first()
+        meter = (
+            db.query(models.Meter)
+            .filter(models.Meter.id == update_data["meter_id"])
+            .first()
+        )
         if meter is None:
             raise HTTPException(status_code=404, detail="Meter not found")
-    
+
     for field, value in update_data.items():
         setattr(db_reading, field, value)
-    
+
     db.commit()
     db.refresh(db_reading)
     return db_reading
@@ -77,10 +82,12 @@ def delete_reading(
     reading_id: int,
     db: Session = Depends(get_database_session),
 ):
-    db_reading = db.query(models.Reading).filter(models.Reading.id == reading_id).first()
+    db_reading = (
+        db.query(models.Reading).filter(models.Reading.id == reading_id).first()
+    )
     if db_reading is None:
         raise HTTPException(status_code=404, detail="Reading not found")
-    
+
     db.delete(db_reading)
     db.commit()
     return {"message": "Reading deleted successfully"}

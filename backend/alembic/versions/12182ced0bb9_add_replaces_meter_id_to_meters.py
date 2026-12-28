@@ -16,32 +16,33 @@ the FK – enforcing that a meter is only replaced once is done in application
 logic. The FK has ON DELETE SET NULL so that deleting a predecessor meter
 does not cascade-delete the successor.
 """
+
 import sqlalchemy as sa
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = '12182ced0bb9'
-down_revision = 'c1940f40123e'
+revision = "12182ced0bb9"
+down_revision = "c1940f40123e"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
     op.add_column(
-        'meters',
-        sa.Column('replaces_meter_id', sa.Integer(), nullable=True),
+        "meters",
+        sa.Column("replaces_meter_id", sa.Integer(), nullable=True),
     )
     op.create_foreign_key(
-        'fk_meters_replaces_meter_id',
-        'meters',
-        'meters',
-        ['replaces_meter_id'],
-        ['id'],
-        ondelete='SET NULL',
+        "fk_meters_replaces_meter_id",
+        "meters",
+        "meters",
+        ["replaces_meter_id"],
+        ["id"],
+        ondelete="SET NULL",
     )
 
 
 def downgrade() -> None:
-    op.drop_constraint('fk_meters_replaces_meter_id', 'meters', type_='foreignkey')
-    op.drop_column('meters', 'replaces_meter_id')
+    op.drop_constraint("fk_meters_replaces_meter_id", "meters", type_="foreignkey")
+    op.drop_column("meters", "replaces_meter_id")

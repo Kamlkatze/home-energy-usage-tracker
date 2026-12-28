@@ -93,7 +93,9 @@ async def restore_backup(
         except BackupConflictError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
         except BackupExecutionError as exc:
-            raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, str(exc)) from exc
+            raise HTTPException(
+                status.HTTP_500_INTERNAL_SERVER_ERROR, str(exc)
+            ) from exc
         except BackupError as exc:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
         return RestoreResult(**result)
