@@ -29,7 +29,7 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
 - Test:    `cd backend && uv run --extra dev pytest` (needs the `db-test` container from
   docker-compose.dev.yml on port 5433; default TEST_DATABASE_URL is PostgreSQL there – tests
   requiring the EXCLUDE constraint FAIL on SQLite, by design)
-- FE test: `cd frontend && npm run test` (Vitest, **245 tests in 36 files**; coverage:
+- FE test: `cd frontend && npm run test` (Vitest, **249 tests in 37 files**; coverage:
   `npm run test:coverage`)
 - Format:  `cd backend && uv run --extra dev ruff format --check .`
 - Lint:    `cd backend && uv run --extra dev ruff check . && uv run --extra dev mypy app`
