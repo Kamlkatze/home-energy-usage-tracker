@@ -7,19 +7,19 @@ Versions below are the exact locked versions from `package-lock.json`, verified 
 | Layer | Technology | Locked version | Notes |
 |---|---|---|---|
 | Framework | React | 19.3.1 | SPA, no SSR/Next.js; upgraded from 18.2.0 on Sept 22, 2026 (see section 11) |
-| Build tool | Vite | 8.4.6 | With `@vitejs/plugin-react` 6.1.2 |
+| Build tool | Vite | 8.4.6 | With `@vitejs/plugin-react` 6.4.0 |
 | Language | TypeScript | 6.0.3 | Strict mode via `tsconfig` |
-| Routing | `react-router` | 7.18.5 | `<BrowserRouter>`, `<Routes>` and `<Route>`; no v6 `future` flags |
+| Routing | `react-router` | 7.18.8 | `<BrowserRouter>`, `<Routes>` and `<Route>`; no v6 `future` flags |
 | HTTP client | axios | 1.23.0 | Single `apiClient` instance |
-| Charting | Recharts | 3.10.1 | `LineChart` on the four chart routes |
-| Icons | lucide-react | 1.65.0 | Used in nav, home cards and forms; React 19 peer support |
+| Charting | Recharts | 3.11.3 | `LineChart` on the four chart routes |
+| Icons | lucide-react | 1.96.0 | Used in nav, home cards and forms; React 19 peer support |
 | Date utils | – | – | Not used (`date-fns` was removed in "Removed unused imports and dead code from frontend") |
-| CSS | Tailwind CSS | 4.3.3 | With `@tailwindcss/postcss` 4.3.3 and PostCSS 8.5.35; no `tailwindcss-animate` or Autoprefixer |
+| CSS | Tailwind CSS | 4.3.5 | With `@tailwindcss/postcss` 4.3.5 and PostCSS 8.5.35; no `tailwindcss-animate` or Autoprefixer |
 | UI primitives | shadcn/ui style | – | Hand-written, not installed via CLI (button, card, checkbox, input, label, select, table, textarea) |
 | Utility | class-variance-authority | 0.7.1 | Used in button variants |
-| Utility | clsx + tailwind-merge | 2.1.1 + 2.6.1 | `cn()` helper in `lib/utils.ts` |
-| Linting | ESLint | 9.39.5 | Flat config `eslint.config.js`; `typescript-eslint` 8.77.0 and `react-hooks` 7.1.1; no Prettier; see section 7 |
-| Testing | Vitest | 5.0.5 | `@vitest/ui` and `@vitest/coverage-v8` 5.0.5, Testing Library React 16.3.3, explicit `@testing-library/dom` 10.4.2 and jsdom 30.1.3; smoke, focused, unit and real-App integration tests (see section 8) |
+| Utility | clsx + tailwind-merge | 2.1.1 + 2.6.2 | `cn()` helper in `lib/utils.ts` |
+| Linting | ESLint | 9.39.5 | Flat config `eslint.config.js`; `typescript-eslint` 8.78.0 and `react-hooks` 7.1.1; no Prettier; see section 7 |
+| Testing | Vitest | 5.1.2 | `@vitest/ui` and `@vitest/coverage-v8` 5.1.2, Testing Library React 16.3.3, explicit `@testing-library/dom` 10.4.2 and jsdom 30.1.3; smoke, focused, unit and real-App integration tests (see section 8) |
 
 **Not used:** no date utility library is installed.
 
@@ -180,7 +180,7 @@ The following backend endpoints/features have **zero** frontend representation:
 
 Vitest is the render-safety net for dependency migrations (Vite 8, React 19). The suite contains route smoke tests, **focused component/hook tests** (`src/test/*.test.tsx`) for key interactions, **unit tests** (`src/test/*.test.ts`) for the API layer and hooks, and **real-App integration tests** for lazy routes, deep links, authentication/admin guards and both Suspense boundaries. Client-focused unit tests disable the global API mocks per file and mock `axios`, so the real client runs against a stubbed HTTP layer.
 
-**Stack (current, locked):** `vitest` 5.0.5, `@vitest/ui` 5.0.5, `@vitest/coverage-v8` 5.0.5, `@testing-library/react` 16.3.3 (+ explicit peer `@testing-library/dom` 10.4.2), `@testing-library/jest-dom` 6.9.1, `@testing-library/user-event` 14.6.8 and `jsdom` 30.1.3. Note: `@testing-library/dom` must stay an explicit devDependency — `@testing-library/react` only declares it as a peer, and installs with `--legacy-peer-deps` (or `--omit=peer`) silently drop it.
+**Stack (current, locked):** `vitest` 5.1.2, `@vitest/ui` 5.1.2, `@vitest/coverage-v8` 5.1.2, `@testing-library/react` 16.3.3 (+ explicit peer `@testing-library/dom` 10.4.2), `@testing-library/jest-dom` 6.9.1, `@testing-library/user-event` 14.6.15 and `jsdom` 30.1.3. Note: `@testing-library/dom` must stay an explicit devDependency — `@testing-library/react` only declares it as a peer, and installs with `--legacy-peer-deps` (or `--omit=peer`) silently drop it.
 
 **`vite.config.ts` rule:** type the `test` block with `/// <reference types="vitest/config" />` and import `defineConfig` from `'vite'` — never from `'vitest/config'`. The dev container runs vite from a persistent `node_modules` volume, and a runtime import of vitest makes the whole dev server crash at config load if that volume predates Vitest (see AGENTS.md learning 30). `Dockerfile.dev` mitigates this by running `npm ci` on start whenever `node_modules` is missing or `package-lock.json` is newer than the install marker.
 
