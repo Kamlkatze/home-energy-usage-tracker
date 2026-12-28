@@ -18,7 +18,7 @@ Versions below are the exact locked versions from `package-lock.json`, verified 
 | UI primitives | shadcn/ui style | – | Hand-written, not installed via CLI (button, card, checkbox, input, label, select, table, textarea) |
 | Utility | class-variance-authority | 0.7.1 | Used in button variants |
 | Utility | clsx + tailwind-merge | 2.1.1 + 2.6.2 | `cn()` helper in `lib/utils.ts` |
-| Linting | ESLint | 9.39.5 | Flat config `eslint.config.js`; `typescript-eslint` 8.78.0 and `react-hooks` 7.1.1; no Prettier; see section 7 |
+| Linting | ESLint | 9.39.5 | Flat config `eslint.config.js`; `typescript-eslint` 8.78.0, `react-hooks` 7.1.1 and `react-refresh` 0.5.8; no Prettier; see section 7 |
 | Testing | Vitest | 5.1.2 | `@vitest/ui` and `@vitest/coverage-v8` 5.1.2, Testing Library React 16.3.3, explicit `@testing-library/dom` 10.4.2 and jsdom 30.1.3; smoke, focused, unit and real-App integration tests (see section 8) |
 
 **Not used:** no date utility library is installed.
@@ -284,7 +284,7 @@ The migration to `eslint-plugin-react-hooks` 7.x introduced four new strict rule
 
 ### Deferred dependency upgrades
 
-React Router 8, jsdom 31, `@testing-library/jest-dom` 8, `tailwind-merge` 3 and `eslint-plugin-react-refresh` 0.5 require separate major upgrades with strict `npm ci`, the full test suite and a production build. ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
+React Router 8, jsdom 31, `@testing-library/jest-dom` 8 and `tailwind-merge` 3 require separate major upgrades with strict `npm ci`, the full test suite and a production build. ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
 
 ## 11. React 19 Upgrade & `useFetch` Migration (Sept 22, 2026)
 
