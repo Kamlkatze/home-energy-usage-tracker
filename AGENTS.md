@@ -29,13 +29,11 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
 - Test:    `cd backend && uv run --extra dev pytest` (needs the `db-test` container from
   docker-compose.dev.yml on port 5433; default TEST_DATABASE_URL is PostgreSQL there – tests
   requiring the EXCLUDE constraint FAIL on SQLite, by design)
-- FE test: `cd frontend && npm run test` (Vitest, 203 tests: 20 route smoke tests across
-  `src/test/smoke/` + 102 focused component tests in `src/test/*.test.tsx` (incl. the auth
-  pages Login/Profile/AdminUsers) + 81 unit tests in `src/test/*.test.ts` for the API
-  layer (client, authApi, advancePaymentsApi) and hooks)
-- Lint:    `cd backend && uv run --extra dev ruff check --fix && uv run --extra dev mypy app`
-- FE lint: `cd frontend && npm run lint` (ESLint 9 flat config; exits 1 if any warning –
-  target is **0 errors**, currently 38 known warnings)
+- FE test: `cd frontend && npm run test` (Vitest, **245 tests in 36 files**; coverage:
+  `npm run test:coverage`)
+- Format:  `cd backend && uv run --extra dev ruff format --check .`
+- Lint:    `cd backend && uv run --extra dev ruff check . && uv run --extra dev mypy app`
+- FE lint: `cd frontend && npm run lint` (ESLint 9 flat config; exits 1 on any error or warning)
 - Dev:     `docker compose -f docker-compose.dev.yml up`
 - Prod:    `docker compose up -d --build` (uses docker-compose.yml, mounts `./backend/app:/app/app`)
 - DB console: `podman exec -it home-energy-usage-tracker_db_1 psql -U postgres -d energy_tracker`
@@ -43,7 +41,8 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
 ## Workflow
 
 1. Run tests before claiming a task is done (if tests exist)
-2. Run lint/typecheck on the relevant files (app/ for mypy, whole backend for ruff)
+2. Run `ruff format --check .`, lint and typecheck on the relevant files (app/ for mypy,
+   whole backend for Ruff)
 3. `docker compose up -d --build` for full prod stack after changes that affect images
 4. For model changes only (app/ is mounted in prod), `docker compose restart backend` is sufficient
 5. After any model change (`app/models/`), regenerate the ERD:
@@ -52,7 +51,7 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
    alongside the model change
 6. When updating a tool/framework version (Python, FastAPI, React, PostgreSQL, ...), update the
    version badges at the top of `README.md` – they must show the actual version in use
-   (e.g. `FastAPI-0.141.1`), never `latest`
+   (e.g. `FastAPI-0.162.0`), never `latest`
 7. Do not modify files outside the scope of the current task (see Hard rules)
 
 ## Architecture facts
@@ -65,7 +64,7 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
 - Migrations run automatically in prod via `/opt/venv/bin/python -m alembic upgrade head && ...`
   in docker-compose.yml
 - Frontend: prod served by nginx on host port **3500** (mapping `3500:80`), API proxied under `/api`;
-  dev via Dockerfile.dev on port 3000 (vite), native `npm run dev` uses 5173
+  dev via Dockerfile.dev on port 3000 (vite), native `npm run dev` also uses 3000
 - Authentication: session-cookie auth (HttpOnly cookie `et_session`, Argon2id hashes, roles
   `admin`/`user`, optional TOTP). All business endpoints are guarded globally via
   `api_router = APIRouter(dependencies=[Depends(get_current_user)])`; only `/health`,

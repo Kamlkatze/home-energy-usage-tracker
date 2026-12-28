@@ -53,8 +53,11 @@ admin via `POST /api/admin/users` or the "Benutzer anlegen" dialog in the UI
 # Run tests
 uv run --extra dev pytest
 
-# Run linting
-uv run --extra dev ruff check --fix
+# Check formatting
+uv run --extra dev ruff format --check .
+
+# Run linting and type checking
+uv run --extra dev ruff check .
 uv run --extra dev mypy app
 # Note: Ruff ignores B008 per-file in app/api/*.py — FastAPI's Query/Depends/Body
 # function-call-in-default pattern is an accepted false positive for that rule.

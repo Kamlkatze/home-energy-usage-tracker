@@ -60,7 +60,7 @@ flowchart LR
 - **Advance payment comparison**: Compare paid/planned monthly Abschläge against the estimated or actual annual cost to see whether you'll receive a refund (Guthaben) or owe a Nachzahlung
 - **Backup & Restore UI**: The `/backup-restore` page ("Backup/Restore" link in the footer) downloads a full SQL dump named `DATE_ALEMBICREVISION_energy_data_backup.sql` with an embedded `BACKUP-META` header, and restores an uploaded dump after an explicit confirmation dialog. Restore validates the dump's Alembic revision (exact match, or an ancestor of the current head which is auto-migrated via `alembic upgrade head`), takes an automatic safety dump into `./.dockerdata/backups` and rolls back to it if the restore fails
 - **Local deployment**: All data stays on your machine, no cloud services
-- **No authentication**: Single-user, local operation only
+- **Multi-user authentication**: Session cookies with Argon2id password hashing, optional TOTP two-factor authentication, and admin/user roles
 
 ## Tech Stack
 
@@ -92,7 +92,7 @@ flowchart LR
 
 ### Prerequisites
 - Docker and Docker Compose
-- (Optional) Node.js 18+ and Python 3.13 for local development (uv provisions a managed CPython automatically if none is installed)
+- (Optional) Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` and Python 3.13 for local development; verified with Node.js 22.22.2 and 24.22.2 (the frontend Docker images use 24.22.2). uv provisions a managed CPython automatically if none is installed
 
 ### Quick Start with Docker
 
@@ -165,7 +165,7 @@ docker compose -f docker-compose.demo.yml down
 
 ### Environment Configuration
 
-The application uses a centralized `.env` file for configuration. When you copy `.env.example` to `.env`, you can customize these settings:
+Docker Compose uses a centralized root `.env` file for configuration. When you copy `.env.example` to `.env`, you can customize these settings. Native backend and Vite processes do not read this root file; their working-directory `.env` files and shell environment are described below.
 
 **Database Configuration:**
 ```bash
@@ -175,17 +175,13 @@ POSTGRES_DB=energy_tracker
 POSTGRES_DB_TEST=energy_tracker_test  # for development/testing
 ```
 
-**Network Configuration:**
-```bash
-DATABASE_HOST=localhost  # for native development (outside Docker)
-DATABASE_PORT=5432
-```
+**Database URLs:** Compose constructs `DATABASE_URL` and `DATABASE_URL_ASYNC` from the PostgreSQL credentials and the internal `db:5432` hostname. Native backend processes default to `localhost:5432`; override the two URL variables in `backend/.env` or the shell if your local database differs.
 
 **Backend Configuration:**
 ```bash
 API_V1_PREFIX=/api
 PROJECT_NAME=Home Energy Usage Tracker
-CORS_ORIGINS=["http://localhost:3500", "http://localhost:5173"]
+CORS_ORIGINS=["http://localhost:3500", "http://localhost:3000"]
 # APP_VERSION: do not set - it is read from backend/pyproject.toml ([project].version)
 ```
 
@@ -204,21 +200,24 @@ so the commit is resolved automatically — no build args, no manual env vars. T
 re-resolved **live on every request**, so after `git pull` the new hash shows up without
 restarting or rebuilding anything. If nothing is resolvable, the footer shows `unknown`.
 
-**Frontend Configuration (native development only):**
+**Frontend Configuration (native development):** The default `npm run dev` needs no API variable and uses same-origin `/api` requests through the Vite proxy. For optional direct mode without the proxy, start the frontend with an explicit shell environment:
 ```bash
-VITE_API_URL=http://localhost:8000  # only used outside Docker
+cd frontend
+VITE_API_URL=http://localhost:8000 npm run dev
 ```
+Alternatively, set `VITE_API_URL=http://localhost:8000` in `frontend/.env`. Native Vite does not read the root `.env`.
 
 **How it works:**
 - Docker Compose files use `${VARNAME:-default}` substitution to load values from `.env`
 - `POSTGRES_PASSWORD` is required (no default) in production — the compose file fails fast if it is not set
 - Database URLs (`DATABASE_URL`, `DATABASE_URL_ASYNC`) are automatically constructed from the credentials
-- In production, `VITE_API_URL` is passed as a build argument and defaults to `/api` for nginx proxy routing
-- In development, `VITE_API_URL` is empty for relative API calls through Vite proxy
+- In production, API requests use same-origin `/api` paths through the nginx proxy
+- In development, `VITE_API_URL` is empty by default for relative API calls through the Vite proxy
 - The Vite dev-server proxy (`server.proxy` in `frontend/vite.config.ts`) forwards `/api` using `process.env.VITE_PROXY_TARGET`, falling back to `http://localhost:8000` when unset:
   - Containerized dev: `docker-compose.dev.yml` sets `VITE_PROXY_TARGET: http://backend:8000` as a container environment variable, so the frontend container reaches the backend via its docker-compose service name (`backend`, port `8000`)
   - Native dev: the variable is unset, so the proxy falls back to `http://localhost:8000`
   - The backend mounts its routes under `/api` (`API_V1_PREFIX=/api`), so `/api` is passed through to the backend unchanged (no path rewrite)
+  - Optional native direct mode: setting `VITE_API_URL=http://localhost:8000` in `frontend/.env` or the shell bypasses the Vite proxy; the backend CORS origins must then include `http://localhost:3000`
 
 ### Native Development (Without Docker)
 
@@ -255,11 +254,11 @@ If you prefer to run services directly without Docker:
    ```
 
 5. **Access:**
-   - Frontend: http://localhost:5173
+   - Frontend: http://localhost:3000
    - Backend API: http://localhost:8000
    - API Documentation: http://localhost:8000/docs
 
-**Note:** The `.env` file must have `DATABASE_HOST=localhost` and `VITE_API_URL=http://localhost:8000` for native development.
+**Note:** The native backend defaults to `localhost:5432` in `DATABASE_URL` and `DATABASE_URL_ASYNC`; override both in `backend/.env` or the shell if needed. The root `.env` is not read by native backend or Vite processes. The frontend uses the Vite proxy by default; direct API mode is configured through `frontend/.env` or the shell as shown above.
 
 ### Local Development with Docker
 
@@ -281,7 +280,7 @@ For full Docker development (hot-reload for both frontend and backend):
   - Volumes: Code is mounted for live editing
   - Proxy Configuration:
     - Docker dev: API calls go through Vite proxy to `backend:8000`
-    - Native dev: API calls go directly to `localhost:8000` (no Vite proxy)
+    - Native dev: API calls go through Vite proxy to `localhost:8000` by default; setting an absolute `VITE_API_URL` optionally bypasses the proxy
     - Production: API calls go through nginx proxy (on port 3500) to `backend:8000`
 
 #### Backend Setup
@@ -1044,8 +1043,11 @@ erDiagram
 # Run tests
  cd backend && uv run --extra dev pytest
 
- # Run linting
- cd backend && uv run --extra dev ruff check --fix && uv run --extra dev mypy app
+ # Check formatting
+ cd backend && uv run --extra dev ruff format --check .
+
+ # Run linting and type checking
+ cd backend && uv run --extra dev ruff check . && uv run --extra dev mypy app
  #   B008 (FastAPI Query/Depends/Body defaults) is ignored per-file in app/api/*.py
 
  # Create migration
@@ -1072,11 +1074,14 @@ cd frontend && npm run lint:fix
 # Run tests
 cd frontend && npm run test
 
+# Run tests with coverage
+cd frontend && npm run test:coverage
+
 # Run tests in watch mode
 cd frontend && npm run test:watch
 ```
 
-**Note on ESLint Status:** The four strict rules from `eslint-plugin-react-hooks@7.1.1` that reported 18 errors after the September 2026 toolchain upgrade (`react-hooks/set-state-in-effect`, `react-hooks/immutability`, `react-hooks/refs`, `react-hooks/purity`) are **resolved** via the React 19 upgrade + `useFetch` migration (Sept 22, 2026): **0 errors, 38 warnings** (29 `no-explicit-any`, 8 `no-console`, 1 `react-refresh` – pre-existing, out of scope). `npm run lint` exits non-zero only because of the `--max-warnings 0` flag. Details: `frontend/README.md` section 11.
+**Note on ESLint Status:** The four strict rules from `eslint-plugin-react-hooks@7.1.1` that reported 18 errors after the September 2026 toolchain upgrade (`react-hooks/set-state-in-effect`, `react-hooks/immutability`, `react-hooks/refs`, `react-hooks/purity`) were resolved via the React 19 upgrade + `useFetch` migration. Verified on 2026-12-28: **0 errors, 0 warnings**; `npm run lint` exits 0 with `--max-warnings 0`. The frontend suite has **245/245 tests in 36 files**, with coverage of **78.00 % statements**, **58.82 % branches**, **72.11 % functions**, and **79.38 % lines**; the backend has **337/337 tests**, with Ruff, format checking, and mypy clean. Details: `frontend/README.md` sections 8 and 9.
 
 Planned quality improvements and their acceptance criteria are tracked in
 [docs/quality-cleanup-plan.md](docs/quality-cleanup-plan.md).
@@ -1188,14 +1193,14 @@ Remaining limitations:
 
 If services fail to connect or use incorrect database URLs:
 
-1. **Check `.env` file exists:** Make sure `.env.example` was copied to `.env`
+1. **Check `.env` files:** For Compose, make sure the root `.env.example` was copied to `.env`. Native backend and Vite processes optionally read `backend/.env` and `frontend/.env`, respectively, plus their shell environment.
 2. **Verify Docker Compose substitution:** 
    - Production: `docker compose config` shows resolved environment variables
    - Development: `docker compose -f docker-compose.dev.yml config`
 3. **Database connection issues:**
-   - Docker containers: URLs use `db` hostname (e.g., `postgresql://postgres:postgres@db:5432/energy_tracker`)
-   - Native development: URLs use `localhost` hostname (matches `.env` file)
-   - Ensure `DATABASE_HOST` is `localhost` for native dev, `db` for Docker
+   - Docker containers: Compose constructs URLs with the `db` hostname (e.g., `postgresql://postgres:postgres@db:5432/energy_tracker`)
+   - Native development: `DATABASE_URL` and `DATABASE_URL_ASYNC` default to `localhost:5432`; override both in `backend/.env` or the shell for a different database
+   - `DATABASE_HOST` and `DATABASE_PORT` are not evaluated; use the URL variables and Compose port mappings instead
 
 ### Docker Container Hangs on Stop
 
