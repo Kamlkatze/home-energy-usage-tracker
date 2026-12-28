@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AxiosError } from 'axios';
 import type { AxiosResponse } from 'axios';
 import { advancePaymentsApi } from '../api/advancePaymentsApi';
+import type { AdvancePayment, AdvancePaymentCreateData, MessageResponse } from '../types';
 
 // setup.ts globally mocks both ../api/client and ../api/advancePaymentsApi so
 // route components never hit the network. These unit tests exercise the REAL
@@ -52,7 +53,7 @@ const httpError = (status: number): AxiosError =>
     } as unknown as AxiosResponse,
   );
 
-const PAYMENT = {
+const PAYMENT: AdvancePayment = {
   id: 1,
   category: 'gas',
   meter_id: 1,
@@ -63,6 +64,10 @@ const PAYMENT = {
   monthly_amount: '80.00',
   comment: null,
   created_at: '2024-01-01T00:00:00Z',
+};
+
+const DELETE_MESSAGE: MessageResponse = {
+  message: 'Advance payment deleted successfully',
 };
 
 describe('advancePaymentsApi', () => {
@@ -94,7 +99,12 @@ describe('advancePaymentsApi', () => {
   });
 
   it('create posts the payload and resolves with the created payment', async () => {
-    const payload = { category: 'gas', meter_id: 1, monthly_amount: '80.00' };
+    const payload: AdvancePaymentCreateData = {
+      category: 'gas',
+      meter_id: 1,
+      valid_from: '2024-01-01',
+      monthly_amount: '80.00',
+    };
     mockAxiosInstance.post.mockResolvedValue({ data: PAYMENT });
 
     await expect(advancePaymentsApi.create(payload)).resolves.toEqual(PAYMENT);
@@ -119,9 +129,9 @@ describe('advancePaymentsApi', () => {
   });
 
   it('delete calls the payment-specific endpoint', async () => {
-    mockAxiosInstance.delete.mockResolvedValue({ data: null });
+    mockAxiosInstance.delete.mockResolvedValue({ data: DELETE_MESSAGE });
 
-    await expect(advancePaymentsApi.delete(1)).resolves.toBeNull();
+    await expect(advancePaymentsApi.delete(1)).resolves.toEqual(DELETE_MESSAGE);
     expect(mockAxiosInstance.delete).toHaveBeenCalledWith('/api/advance-payments/1');
   });
 
@@ -136,7 +146,12 @@ describe('advancePaymentsApi', () => {
   it('propagates a 400 HTTP error from create', async () => {
     mockAxiosInstance.post.mockRejectedValue(httpError(400));
 
-    await expect(advancePaymentsApi.create({})).rejects.toMatchObject({
+    await expect(advancePaymentsApi.create({
+      category: 'gas',
+      meter_id: 1,
+      valid_from: '2024-01-01',
+      monthly_amount: '80.00',
+    })).rejects.toMatchObject({
       response: { status: 400 },
     });
   });

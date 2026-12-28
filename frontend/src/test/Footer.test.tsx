@@ -21,13 +21,13 @@ describe('Footer', () => {
     await Promise.resolve();
   });
 
-  it('hides the version line when the metadata request fails', async () => {
+  it('shows the error and hides the version line when the metadata request fails', async () => {
     vi.mocked(metaApi.getMeta).mockRejectedValue(new Error('boom'));
     renderWithProviders(<Footer />);
     expect(screen.getByText('Home Energy Usage Tracker')).toBeInTheDocument();
     expect(screen.getByText('Local deployment • No cloud services')).toBeInTheDocument();
     expect(screen.queryByText(/v0\.2\.0/)).not.toBeInTheDocument();
-    await screen.findByRole('link', { name: 'Backup/Restore' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
     expect(screen.queryByText(/v0\.2\.0/)).not.toBeInTheDocument();
   });
 

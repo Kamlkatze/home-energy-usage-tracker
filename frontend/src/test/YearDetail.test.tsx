@@ -14,6 +14,7 @@ import type {
   YearsOverviewItem,
   YearlyProjection,
   FeedInCompensation,
+  FeedInCompensationProjection,
   WastewaterCosts,
 } from '../types';
 
@@ -109,8 +110,29 @@ const GARDEN_PROJ: YearlyProjection = {
   start_reading_date: null, basis: 'linear_from_first_reading_of_year',
   actual_cost_to_date: null, projected_annual_cost: null, message: null,
 };
-const PROJECTIONS: Record<number, YearlyProjection | null> = {
-  1: IMPORT_PROJ, 2: null, 3: null, 4: GAS_PROJ, 6: COLD_PROJ, 7: GARDEN_PROJ,
+const insufficientProjection = (meterId: number, unit: string): YearlyProjection => ({
+  meter_id: meterId,
+  year: 2024,
+  unit,
+  as_of_date: '2024-12-01',
+  actual_consumption_to_date: null,
+  projected_annual_consumption: null,
+  projected_meter_reading_end_of_year: null,
+  start_reading_value: null,
+  start_reading_date: null,
+  basis: 'insufficient_data',
+  actual_cost_to_date: null,
+  projected_annual_cost: null,
+  message: null,
+});
+
+const PROJECTIONS: Record<number, YearlyProjection> = {
+  1: IMPORT_PROJ,
+  2: insufficientProjection(2, 'kWh'),
+  3: insufficientProjection(3, 'kWh'),
+  4: GAS_PROJ,
+  6: COLD_PROJ,
+  7: GARDEN_PROJ,
 };
 
 const EEG: FeedInCompensation = {
@@ -128,16 +150,30 @@ const WASTEWATER: WastewaterCosts = {
   base_fee_total: '12.00', total_cost: '203.10',
 };
 
+const EEG_PROJECTION: FeedInCompensationProjection = {
+  production_meter_id: 2,
+  export_meter_id: 3,
+  year: 2024,
+  production_consumption: null,
+  export_consumption: null,
+  self_consumption: null,
+  tier1_kwh: null,
+  tier2_kwh: null,
+  total_compensation: null,
+  basis: 'insufficient_data',
+  message: null,
+};
+
 // Installs mock data so the page renders a complete, successful view.
 function installMockData() {
   metersApi.getAll.mockResolvedValue(ALL_METERS);
   costsApi.getYearsOverview.mockResolvedValue(OVERVIEW);
   metersApi.getReadings.mockImplementation(async (id: number) => READINGS_BY_METER[id] ?? []);
   costsApi.getYearlyProjection.mockImplementation(
-    async (meterId: number) => PROJECTIONS[meterId] ?? null,
+    async (meterId: number) => PROJECTIONS[meterId] ?? insufficientProjection(meterId, 'kWh'),
   );
   electricityApi.getFeedInCompensation.mockResolvedValue(EEG);
-  electricityApi.getFeedInCompensationProjection.mockResolvedValue(null);
+  electricityApi.getFeedInCompensationProjection.mockResolvedValue(EEG_PROJECTION);
   costsApi.getWastewaterCosts.mockResolvedValue(WASTEWATER);
   costsApi.getAdvancePaymentDiffByCategory.mockResolvedValue(null);
 }
@@ -252,6 +288,61 @@ describe('YearDetail', () => {
     });
   });
 
+  describe('wastewater errors', () => {
+    it('suppresses a 404 because no wastewater tariff is configured', async () => {
+      installMockData();
+      let rejectWastewater!: (reason: unknown) => void;
+      const wastewaterRequest = new Promise<never>((_, reject) => {
+        rejectWastewater = reject;
+      });
+      vi.mocked(costsApi.getWastewaterCosts).mockReturnValue(wastewaterRequest);
+      renderYearDetail();
+
+      await screen.findByRole('heading', { name: 'Jahresdetail: 2024' });
+      expect(await screen.findByText('Lade Abwasserkosten...')).toBeInTheDocument();
+
+      rejectWastewater({ response: { status: 404 } });
+
+      await waitFor(() =>
+        expect(screen.queryByText('Lade Abwasserkosten...')).not.toBeInTheDocument(),
+      );
+      expect(
+        screen.queryByText('Fehler beim Laden der Abwasserkosten.'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows a string detail for a non-404 wastewater failure', async () => {
+      installMockData();
+      vi.mocked(costsApi.getWastewaterCosts).mockRejectedValue({
+        response: {
+          status: 500,
+          data: { detail: 'Abwasserkosten konnten nicht berechnet werden' },
+        },
+      });
+      renderYearDetail();
+
+      expect(
+        await screen.findByText('Abwasserkosten konnten nicht berechnet werden'),
+      ).toBeInTheDocument();
+    });
+
+    it('uses the German fallback for a wastewater validation array', async () => {
+      installMockData();
+      vi.mocked(costsApi.getWastewaterCosts).mockRejectedValue({
+        response: {
+          status: 422,
+          data: { detail: [{ loc: ['query', 'from'], msg: 'Invalid date' }] },
+        },
+      });
+      renderYearDetail();
+
+      expect(
+        await screen.findByText('Fehler beim Laden der Abwasserkosten.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Invalid date/)).not.toBeInTheDocument();
+    });
+  });
+
   describe('meter-chain replacement (Zählerwechsel)', () => {
     it('merges and sorts readings from the full chain into one block', async () => {
       installMockData();
@@ -292,7 +383,11 @@ describe('YearDetail', () => {
 
     it('pre-fills the selected reading and saves the correct payload', async () => {
       installMockData();
-      readingsApi.update.mockResolvedValue({});
+      readingsApi.update.mockResolvedValue({
+        ...READINGS_BY_METER[1][0],
+        value: '1250.5',
+        note: 'Neue Notiz',
+      });
       renderYearDetail();
       await openImportReadingDialog();
 
@@ -347,7 +442,7 @@ describe('YearDetail', () => {
 
     it('deletes the reading after confirmation and refreshes the section', async () => {
       installMockData();
-      readingsApi.delete.mockResolvedValue({});
+      readingsApi.delete.mockResolvedValue({ message: 'Reading deleted successfully' });
       renderYearDetail();
       await openImportReadingDialog();
 
