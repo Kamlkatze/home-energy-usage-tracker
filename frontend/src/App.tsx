@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router';
 import { Button } from './components/ui/button';
 import { Home, BarChart2, FileText, Settings, Euro, CalendarDays, CalendarRange, Receipt, Loader2 } from 'lucide-react';
 import NavDropdown from './components/NavDropdown';
@@ -121,6 +121,7 @@ const ProtectedLayout: React.FC = () => {
               </RequireAdmin>
             }
           />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
     </main>
