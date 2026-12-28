@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -19,7 +20,7 @@ class Reading(Base, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     meter_id: Mapped[int] = mapped_column(ForeignKey("meters.id", ondelete="CASCADE"))
     value: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
-    reading_date: Mapped[Date] = mapped_column(Date, nullable=False)
+    reading_date: Mapped[date] = mapped_column(Date, nullable=False)
     note: Mapped[str | None] = mapped_column(String(500))
     
     meter: Mapped["Meter"] = relationship(back_populates="readings")
