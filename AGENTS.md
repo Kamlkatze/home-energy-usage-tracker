@@ -51,7 +51,7 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
    alongside the model change
 6. When updating a tool/framework version (Python, FastAPI, React, PostgreSQL, ...), update the
    version badges at the top of `README.md` – they must show the actual version in use
-   (e.g. `FastAPI-0.162.0`), never `latest`
+   (e.g. `FastAPI-0.170.0`), never `latest`
 7. Do not modify files outside the scope of the current task (see Hard rules)
 
 ## Architecture facts

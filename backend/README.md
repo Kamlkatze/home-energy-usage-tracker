@@ -11,7 +11,7 @@ locked in `uv.lock` — run `uv lock --upgrade` to re-resolve deliberately.
 
 **With uv:**
 ```bash
-uv sync --extra dev  # Includes development dependencies (pytest, ruff, mypy)
+uv sync --extra dev  # Includes development dependencies (pytest, ruff, mypy, pip-audit)
 ```
 
 **With pip:**
@@ -59,6 +59,10 @@ uv run --extra dev ruff format --check .
 # Run linting and type checking
 uv run --extra dev ruff check .
 uv run --extra dev mypy app
+
+# Audit installed dependencies for known vulnerabilities
+uv run --extra dev pip-audit
+
 # Note: Ruff ignores B008 per-file in app/api/*.py — FastAPI's Query/Depends/Body
 # function-call-in-default pattern is an accepted false positive for that rule.
 
