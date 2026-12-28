@@ -34,6 +34,9 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
 - Format:  `cd backend && uv run --extra dev ruff format --check .`
 - Lint:    `cd backend && uv run --extra dev ruff check . && uv run --extra dev mypy app`
 - FE lint: `cd frontend && npm run lint` (ESLint 9 flat config; exits 1 on any error or warning)
+- Build:   `cd backend && uv build` and `cd frontend && npm run build`
+- Audit:   `cd backend && uv run --extra dev pip-audit` and `cd frontend && npm audit`
+- CI:      `.github/workflows/quality.yml` on GitHub Actions; Forgejo `main` is mirrored to GitHub
 - Dev:     `docker compose -f docker-compose.dev.yml up`
 - Prod:    `docker compose up -d --build` (uses docker-compose.yml, mounts `./backend/app:/app/app`)
 - DB console: `podman exec -it home-energy-usage-tracker_db_1 psql -U postgres -d energy_tracker`
@@ -41,8 +44,8 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
 ## Workflow
 
 1. Run tests before claiming a task is done (if tests exist)
-2. Run `ruff format --check .`, lint and typecheck on the relevant files (app/ for mypy,
-   whole backend for Ruff)
+2. Run `ruff format --check .`, lint, typecheck, builds and dependency audits on the relevant
+   files (app/ for mypy, whole backend for Ruff)
 3. `docker compose up -d --build` for full prod stack after changes that affect images
 4. For model changes only (app/ is mounted in prod), `docker compose restart backend` is sufficient
 5. After any model change (`app/models/`), regenerate the ERD:

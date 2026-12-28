@@ -28,11 +28,14 @@ workflow we expect. For AI coding agents the same rules live in `AGENTS.md`
 | Tests       | `cd backend && uv run --extra dev pytest`           | `cd frontend && npm run test` |
 | Format      | `cd backend && uv run --extra dev ruff format --check .` | – |
 | Lint        | `cd backend && uv run --extra dev ruff check . && uv run --extra dev mypy app` | `cd frontend && npm run lint` |
+| Build       | `cd backend && uv build`                            | `cd frontend && npm run build` |
+| Audit       | `cd backend && uv run --extra dev pip-audit`        | `cd frontend && npm audit` |
 | Dev server  | via dev compose                                     | `cd frontend && npm run dev` (port 3000 native) |
 | Migrations  | `cd backend && uv run alembic revision --autogenerate -m "description"` | – |
 
 Note: backend tests require the PostgreSQL `db-test` container – SQLite cannot enforce the
-EXCLUDE/daterange constraints, by design.
+EXCLUDE/daterange constraints, by design. GitHub Actions runs the same quality gates in
+`.github/workflows/quality.yml` after Forgejo `main` is mirrored to GitHub.
 
 ## Code style essentials
 
@@ -49,8 +52,8 @@ EXCLUDE/daterange constraints, by design.
 ## Workflow for a change
 
 1. Branch off `main`, keep the change scoped to the task
-2. Run tests, `ruff format --check .`, lint, and type checking; the required baseline is
-   **0 errors and 0 warnings** (currently clean for both backend and frontend)
+2. Run tests, `ruff format --check .`, lint, type checking, builds, and dependency audits;
+   the required baseline is **0 errors and 0 warnings** (currently clean for both backend and frontend)
 3. If images are affected: `docker compose up -d --build` and smoke-test the stack;
    model-only changes need just `docker compose restart backend` (app/ is mounted in prod)
 4. If a tool/framework version changed (Python, FastAPI, React, PostgreSQL, ...): update the

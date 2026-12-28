@@ -1083,7 +1083,9 @@ cd frontend && npm run test:watch
 
 **Note on ESLint Status:** The four strict rules from `eslint-plugin-react-hooks@7.1.1` that reported 18 errors after the September 2026 toolchain upgrade (`react-hooks/set-state-in-effect`, `react-hooks/immutability`, `react-hooks/refs`, `react-hooks/purity`) were resolved via the React 19 upgrade + `useFetch` migration. Verified on 2026-12-28: **0 errors, 0 warnings**; `npm run lint` exits 0 with `--max-warnings 0`. The frontend suite has **245/245 tests in 36 files**, with coverage of **78.00 % statements**, **58.82 % branches**, **72.11 % functions**, and **79.38 % lines**; the backend has **337/337 tests**, with Ruff, format checking, and mypy clean. Details: `frontend/README.md` sections 8 and 9.
 
-Planned quality improvements and their acceptance criteria are tracked in
+**Continuous integration:** `.github/workflows/quality.yml` runs on GitHub Actions for pushes, pull requests, and manual dispatches after the Forgejo `main` branch is mirrored to GitHub. The frontend job enforces strict `npm ci`, ESLint, tests, coverage, the production build, and `npm audit`. The backend job uses the frozen uv lockfile and a PostgreSQL 16 service for Ruff check/format, mypy, all tests, package builds, and `pip-audit`. The latest verified run and production smoke results are recorded in the cleanup plan.
+
+Quality improvements and their acceptance criteria are tracked in
 [docs/quality-cleanup-plan.md](docs/quality-cleanup-plan.md).
 
 ## Project Structure
