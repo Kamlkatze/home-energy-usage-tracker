@@ -35,7 +35,9 @@ def _validate_password(user: User, password: str) -> None:
     try:
         validate_password_strength(password, mfa_enabled=user.totp_enabled)
     except PasswordStrengthError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
 
 
 @router.get("/users")
@@ -44,7 +46,10 @@ def list_users(
     db: Session = Depends(get_db),
 ) -> list[UserAdminResponse]:
     """List all users (admin only)."""
-    return [UserAdminResponse.model_validate(u) for u in db.query(User).order_by(User.id).all()]
+    return [
+        UserAdminResponse.model_validate(u)
+        for u in db.query(User).order_by(User.id).all()
+    ]
 
 
 @router.post("/users", status_code=status.HTTP_201_CREATED)
@@ -63,7 +68,9 @@ def create_user(
     try:
         validate_password_strength(body.password, mfa_enabled=False)
     except PasswordStrengthError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
     user = User(
         username=body.username,
         password_hash=hash_password(body.password),
@@ -124,7 +131,9 @@ def update_user(
     if body.new_password is not None:
         target.password_hash = hash_password(body.new_password)
         # Password reset by admin invalidates all sessions of the target
-        for session in db.query(AuthSession).filter(AuthSession.user_id == target.id).all():
+        for session in (
+            db.query(AuthSession).filter(AuthSession.user_id == target.id).all()
+        ):
             db.delete(session)
     if body.reset_totp:
         target.totp_secret = None

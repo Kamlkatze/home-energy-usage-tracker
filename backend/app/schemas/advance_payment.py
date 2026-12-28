@@ -24,18 +24,14 @@ class AdvancePaymentCreate(AdvancePaymentBase):
     def validate_category_fields(self):
         if self.category == AdvancePaymentCategory.WASTEWATER:
             if self.meter_id is not None:
-                raise ValueError(
-                    "meter_id must be null for wastewater category"
-                )
+                raise ValueError("meter_id must be null for wastewater category")
             if self.water_cold_meter_id is None:
                 raise ValueError(
                     "water_cold_meter_id is required for wastewater category"
                 )
         else:
             if self.meter_id is None:
-                raise ValueError(
-                    "meter_id is required for non-wastewater categories"
-                )
+                raise ValueError("meter_id is required for non-wastewater categories")
             if self.water_cold_meter_id is not None:
                 raise ValueError(
                     "water_cold_meter_id must be null for non-wastewater categories"
@@ -62,9 +58,7 @@ class AdvancePaymentUpdate(BaseModel):
         if self.category is not None:
             if self.category == AdvancePaymentCategory.WASTEWATER:
                 if self.meter_id is not None:
-                    raise ValueError(
-                        "meter_id must be null for wastewater category"
-                    )
+                    raise ValueError("meter_id must be null for wastewater category")
                 if (
                     "water_cold_meter_id" in self.model_fields_set
                     and self.water_cold_meter_id is None
@@ -73,10 +67,7 @@ class AdvancePaymentUpdate(BaseModel):
                         "water_cold_meter_id is required for wastewater category"
                     )
             else:
-                if (
-                    "meter_id" in self.model_fields_set
-                    and self.meter_id is None
-                ):
+                if "meter_id" in self.model_fields_set and self.meter_id is None:
                     raise ValueError(
                         "meter_id is required for non-wastewater categories"
                     )

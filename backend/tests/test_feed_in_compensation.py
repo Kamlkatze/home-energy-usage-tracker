@@ -12,6 +12,7 @@ EEG 2009 § 33 Abs. 2 formula (see Anforderungen.md):
   metering_point_fee_deducted = days * metering_point_fee_yearly / 365
   Total = gross_compensation - metering_point_fee_deducted
 """
+
 from decimal import Decimal
 
 
@@ -32,8 +33,13 @@ def _create_reading(client, meter_id, value, reading_date):
 
 
 def _create_eeg_tariff(
-    client, meter_id, valid_from, valid_to, price_per_unit,
-    eeg_tier1_rate="0.15000", eeg_tier2_rate="0.10000",
+    client,
+    meter_id,
+    valid_from,
+    valid_to,
+    price_per_unit,
+    eeg_tier1_rate="0.15000",
+    eeg_tier2_rate="0.10000",
     metering_point_fee_yearly="50.00",
 ):
     payload = {
@@ -51,7 +57,11 @@ def _create_eeg_tariff(
 
 
 def _calculate_compensation(
-    client, production_meter_id, export_meter_id, from_, to,
+    client,
+    production_meter_id,
+    export_meter_id,
+    from_,
+    to,
     import_meter_id=None,
 ):
     params = {
@@ -84,12 +94,16 @@ def test_feed_in_compensation_self_consumption_under_30_percent(client):
     _create_reading(client, exp_id, "800.000", "2024-03-10")
 
     _create_eeg_tariff(
-        client, exp_id,
-        valid_from="2024-01-01", valid_to="2024-12-31",
+        client,
+        exp_id,
+        valid_from="2024-01-01",
+        valid_to="2024-12-31",
         price_per_unit="0.24430",
     )
 
-    response = _calculate_compensation(client, prod_id, exp_id, "2024-01-10", "2024-03-10")
+    response = _calculate_compensation(
+        client, prod_id, exp_id, "2024-01-10", "2024-03-10"
+    )
     assert response.status_code == 200
     data = response.json()
 
@@ -105,10 +119,9 @@ def test_feed_in_compensation_self_consumption_under_30_percent(client):
     assert Decimal(data["total_compensation"]) == Decimal("206.08")
     assert Decimal(data["gross_compensation"]) == Decimal("214.30")
     assert Decimal(data["metering_point_fee_deducted"]) == Decimal("8.22")
-    assert (
-        Decimal(data["total_compensation"])
-        == Decimal(data["gross_compensation"]) - Decimal(data["metering_point_fee_deducted"])
-    )
+    assert Decimal(data["total_compensation"]) == Decimal(
+        data["gross_compensation"]
+    ) - Decimal(data["metering_point_fee_deducted"])
 
 
 def test_feed_in_compensation_self_consumption_over_30_percent(client):
@@ -130,12 +143,16 @@ def test_feed_in_compensation_self_consumption_over_30_percent(client):
     _create_reading(client, exp_id, "400.000", "2024-03-10")
 
     _create_eeg_tariff(
-        client, exp_id,
-        valid_from="2024-01-01", valid_to="2024-12-31",
+        client,
+        exp_id,
+        valid_from="2024-01-01",
+        valid_to="2024-12-31",
         price_per_unit="0.24430",
     )
 
-    response = _calculate_compensation(client, prod_id, exp_id, "2024-01-10", "2024-03-10")
+    response = _calculate_compensation(
+        client, prod_id, exp_id, "2024-01-10", "2024-03-10"
+    )
     assert response.status_code == 200
     data = response.json()
 
@@ -147,10 +164,9 @@ def test_feed_in_compensation_self_consumption_over_30_percent(client):
     assert Decimal(data["total_compensation"]) == Decimal("161.08")
     assert Decimal(data["gross_compensation"]) == Decimal("169.30")
     assert Decimal(data["metering_point_fee_deducted"]) == Decimal("8.22")
-    assert (
-        Decimal(data["total_compensation"])
-        == Decimal(data["gross_compensation"]) - Decimal(data["metering_point_fee_deducted"])
-    )
+    assert Decimal(data["total_compensation"]) == Decimal(
+        data["gross_compensation"]
+    ) - Decimal(data["metering_point_fee_deducted"])
 
 
 def test_feed_in_compensation_self_consumption_exactly_30_percent(client):
@@ -171,12 +187,16 @@ def test_feed_in_compensation_self_consumption_exactly_30_percent(client):
     _create_reading(client, exp_id, "700.000", "2024-03-10")
 
     _create_eeg_tariff(
-        client, exp_id,
-        valid_from="2024-01-01", valid_to="2024-12-31",
+        client,
+        exp_id,
+        valid_from="2024-01-01",
+        valid_to="2024-12-31",
         price_per_unit="0.24430",
     )
 
-    response = _calculate_compensation(client, prod_id, exp_id, "2024-01-10", "2024-03-10")
+    response = _calculate_compensation(
+        client, prod_id, exp_id, "2024-01-10", "2024-03-10"
+    )
     assert response.status_code == 200
     data = response.json()
 
@@ -186,10 +206,9 @@ def test_feed_in_compensation_self_consumption_exactly_30_percent(client):
     assert Decimal(data["total_compensation"]) == Decimal("191.08")
     assert Decimal(data["gross_compensation"]) == Decimal("199.30")
     assert Decimal(data["metering_point_fee_deducted"]) == Decimal("8.22")
-    assert (
-        Decimal(data["total_compensation"])
-        == Decimal(data["gross_compensation"]) - Decimal(data["metering_point_fee_deducted"])
-    )
+    assert Decimal(data["total_compensation"]) == Decimal(
+        data["gross_compensation"]
+    ) - Decimal(data["metering_point_fee_deducted"])
 
 
 def test_feed_in_compensation_no_tariff_returns_404(client):
@@ -217,7 +236,9 @@ def test_feed_in_compensation_no_tariff_returns_404(client):
         },
     )
 
-    response = _calculate_compensation(client, prod_id, exp_id, "2024-01-10", "2024-03-10")
+    response = _calculate_compensation(
+        client, prod_id, exp_id, "2024-01-10", "2024-03-10"
+    )
     assert response.status_code == 404
     assert "EEG 2009" in response.json()["detail"]
 
@@ -225,8 +246,11 @@ def test_feed_in_compensation_no_tariff_returns_404(client):
 def test_feed_in_compensation_meter_not_found_returns_404(client):
     """404 wenn einer der Meter nicht existiert."""
     response = _calculate_compensation(
-        client, production_meter_id=99999, export_meter_id=99998,
-        from_="2024-01-10", to="2024-03-10",
+        client,
+        production_meter_id=99999,
+        export_meter_id=99998,
+        from_="2024-01-10",
+        to="2024-03-10",
     )
     assert response.status_code == 404
     assert "nicht gefunden" in response.json()["detail"]
@@ -240,7 +264,9 @@ def test_feed_in_compensation_production_meter_no_readings_returns_404(client):
     _create_reading(client, exp_id, "0.000", "2024-01-10")
     _create_reading(client, exp_id, "500.000", "2024-03-10")
 
-    response = _calculate_compensation(client, prod_id, exp_id, "2024-01-10", "2024-03-10")
+    response = _calculate_compensation(
+        client, prod_id, exp_id, "2024-01-10", "2024-03-10"
+    )
     assert response.status_code == 404
     assert "Zählerstand" in response.json()["detail"]
 
@@ -250,7 +276,9 @@ def test_feed_in_compensation_from_after_to_returns_422(client):
     prod_id = _create_meter(client, "electricity_production")
     exp_id = _create_meter(client, "electricity_export")
 
-    response = _calculate_compensation(client, prod_id, exp_id, "2024-03-10", "2024-01-10")
+    response = _calculate_compensation(
+        client, prod_id, exp_id, "2024-03-10", "2024-01-10"
+    )
     assert response.status_code == 422
     assert "Ungültiger Zeitraum" in response.json()["detail"]
 
@@ -268,13 +296,19 @@ def test_feed_in_compensation_with_import_meter_id(client):
     _create_reading(client, exp_id, "800.000", "2024-03-10")
 
     _create_eeg_tariff(
-        client, exp_id,
-        valid_from="2024-01-01", valid_to="2024-12-31",
+        client,
+        exp_id,
+        valid_from="2024-01-01",
+        valid_to="2024-12-31",
         price_per_unit="0.24430",
     )
 
     response = _calculate_compensation(
-        client, prod_id, exp_id, "2024-01-10", "2024-03-10",
+        client,
+        prod_id,
+        exp_id,
+        "2024-01-10",
+        "2024-03-10",
         import_meter_id=imp_id,
     )
     assert response.status_code == 200
@@ -282,17 +316,18 @@ def test_feed_in_compensation_with_import_meter_id(client):
     assert Decimal(data["total_compensation"]) == Decimal("206.08")
     assert Decimal(data["gross_compensation"]) == Decimal("214.30")
     assert Decimal(data["metering_point_fee_deducted"]) == Decimal("8.22")
-    assert (
-        Decimal(data["total_compensation"])
-        == Decimal(data["gross_compensation"]) - Decimal(data["metering_point_fee_deducted"])
-    )
+    assert Decimal(data["total_compensation"]) == Decimal(
+        data["gross_compensation"]
+    ) - Decimal(data["metering_point_fee_deducted"])
 
 
 def test_feed_in_compensation_query_parameter_alias(client):
     """Der Endpoint wird unter den Query-Namen 'production_meter_id',
     'export_meter_id', 'import_meter_id', 'from' und 'to' exponiert."""
     openapi = client.get("/api/openapi.json").json()
-    params = openapi["paths"]["/api/electricity/feed-in-compensation"]["get"]["parameters"]
+    params = openapi["paths"]["/api/electricity/feed-in-compensation"]["get"][
+        "parameters"
+    ]
     param_names = sorted(p["name"] for p in params)
 
     assert param_names == [

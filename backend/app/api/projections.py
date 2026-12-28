@@ -15,8 +15,8 @@ def get_meter_projection(
     meter_id: int,
     year: int = Query(..., description="Jahr für das die Hochrechnung erstellt wird"),
     as_of_date: date | None = Query(
-        None, 
-        description="Referenzdatum 'heute'. Falls nicht angegeben: Server-Datum (date.today())."
+        None,
+        description="Referenzdatum 'heute'. Falls nicht angegeben: Server-Datum (date.today()).",
     ),
     db: Session = Depends(get_database_session),
 ) -> ProjectionResponse:
@@ -47,19 +47,16 @@ def get_meter_projection(
     try:
         # Call service to calculate projection
         projection_data = ProjectionService.calculate_projection(
-            db=db,
-            meter_id=meter_id,
-            year=year,
-            as_of_date=as_of_date
+            db=db, meter_id=meter_id, year=year, as_of_date=as_of_date
         )
-        
+
         # Convert to Pydantic model
         return ProjectionResponse(**projection_data)
-        
+
     except ValueError as e:
         # Handle validation errors (year out of range, meter not found)
         error_msg = str(e)
-        
+
         if "Meter mit ID" in error_msg:
             raise HTTPException(status_code=404, detail=error_msg)
         elif "Jahr" in error_msg:
@@ -67,10 +64,7 @@ def get_meter_projection(
         else:
             # Unexpected validation error
             raise HTTPException(status_code=422, detail=error_msg)
-            
+
     except Exception as e:  # noqa: BLE001
         # Catch-all for unexpected errors (database errors, etc.)
-        raise HTTPException(
-            status_code=500, 
-            detail=f"Interner Serverfehler: {e!s}"
-        )
+        raise HTTPException(status_code=500, detail=f"Interner Serverfehler: {e!s}")

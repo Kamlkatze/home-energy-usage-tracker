@@ -29,7 +29,11 @@ def read_advance_payment(
     payment_id: int,
     db: Session = Depends(get_database_session),
 ):
-    payment = db.query(models.AdvancePayment).filter(models.AdvancePayment.id == payment_id).first()
+    payment = (
+        db.query(models.AdvancePayment)
+        .filter(models.AdvancePayment.id == payment_id)
+        .first()
+    )
     if payment is None:
         raise HTTPException(status_code=404, detail="Advance payment not found")
     return payment
@@ -41,15 +45,27 @@ def create_advance_payment(
     db: Session = Depends(get_database_session),
 ):
     if payment.category == schemas.AdvancePaymentCategory.WASTEWATER:
-        cold_meter = db.query(models.Meter).filter(models.Meter.id == payment.water_cold_meter_id).first()
+        cold_meter = (
+            db.query(models.Meter)
+            .filter(models.Meter.id == payment.water_cold_meter_id)
+            .first()
+        )
         if cold_meter is None:
             raise HTTPException(status_code=404, detail="Water cold meter not found")
         if payment.water_garden_meter_id is not None:
-            garden_meter = db.query(models.Meter).filter(models.Meter.id == payment.water_garden_meter_id).first()
+            garden_meter = (
+                db.query(models.Meter)
+                .filter(models.Meter.id == payment.water_garden_meter_id)
+                .first()
+            )
             if garden_meter is None:
-                raise HTTPException(status_code=404, detail="Water garden meter not found")
+                raise HTTPException(
+                    status_code=404, detail="Water garden meter not found"
+                )
     else:
-        meter = db.query(models.Meter).filter(models.Meter.id == payment.meter_id).first()
+        meter = (
+            db.query(models.Meter).filter(models.Meter.id == payment.meter_id).first()
+        )
         if meter is None:
             raise HTTPException(status_code=404, detail="Meter not found")
 
@@ -66,24 +82,46 @@ def update_advance_payment(
     payment_update: schemas.AdvancePaymentUpdate,
     db: Session = Depends(get_database_session),
 ):
-    db_payment = db.query(models.AdvancePayment).filter(models.AdvancePayment.id == payment_id).first()
+    db_payment = (
+        db.query(models.AdvancePayment)
+        .filter(models.AdvancePayment.id == payment_id)
+        .first()
+    )
     if db_payment is None:
         raise HTTPException(status_code=404, detail="Advance payment not found")
 
     update_data = payment_update.model_dump(exclude_unset=True)
 
     if "meter_id" in update_data and update_data["meter_id"] is not None:
-        meter = db.query(models.Meter).filter(models.Meter.id == update_data["meter_id"]).first()
+        meter = (
+            db.query(models.Meter)
+            .filter(models.Meter.id == update_data["meter_id"])
+            .first()
+        )
         if meter is None:
             raise HTTPException(status_code=404, detail="Meter not found")
 
-    if "water_cold_meter_id" in update_data and update_data["water_cold_meter_id"] is not None:
-        cold_meter = db.query(models.Meter).filter(models.Meter.id == update_data["water_cold_meter_id"]).first()
+    if (
+        "water_cold_meter_id" in update_data
+        and update_data["water_cold_meter_id"] is not None
+    ):
+        cold_meter = (
+            db.query(models.Meter)
+            .filter(models.Meter.id == update_data["water_cold_meter_id"])
+            .first()
+        )
         if cold_meter is None:
             raise HTTPException(status_code=404, detail="Water cold meter not found")
 
-    if "water_garden_meter_id" in update_data and update_data["water_garden_meter_id"] is not None:
-        garden_meter = db.query(models.Meter).filter(models.Meter.id == update_data["water_garden_meter_id"]).first()
+    if (
+        "water_garden_meter_id" in update_data
+        and update_data["water_garden_meter_id"] is not None
+    ):
+        garden_meter = (
+            db.query(models.Meter)
+            .filter(models.Meter.id == update_data["water_garden_meter_id"])
+            .first()
+        )
         if garden_meter is None:
             raise HTTPException(status_code=404, detail="Water garden meter not found")
 
@@ -100,7 +138,11 @@ def delete_advance_payment(
     payment_id: int,
     db: Session = Depends(get_database_session),
 ):
-    db_payment = db.query(models.AdvancePayment).filter(models.AdvancePayment.id == payment_id).first()
+    db_payment = (
+        db.query(models.AdvancePayment)
+        .filter(models.AdvancePayment.id == payment_id)
+        .first()
+    )
     if db_payment is None:
         raise HTTPException(status_code=404, detail="Advance payment not found")
 

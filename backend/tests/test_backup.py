@@ -37,8 +37,8 @@ from app.services.backup import (
 )
 
 DUMP_TEMPLATE = (
-    "-- BACKUP-META {{\"alembic_revision\": \"{rev}\", \"pg_version\": \"16.4\", "
-    "\"created_at\": \"2026-10-23T12:00:00\", \"app_version\": \"0.1.0\"}}\n"
+    '-- BACKUP-META {{"alembic_revision": "{rev}", "pg_version": "16.4", '
+    '"created_at": "2026-10-23T12:00:00", "app_version": "0.1.0"}}\n'
     "--\n"
     "-- PostgreSQL database dump\n"
     "--\n\n"
@@ -70,8 +70,12 @@ class FakeRunner(CliRunner):
         stream_chunks: list[bytes] | None = None,
         run_results: list[RunResult] | None = None,
     ) -> None:
-        self.stream_chunks = stream_chunks if stream_chunks is not None else [b"dump-data"]
-        self.run_results = run_results if run_results is not None else [RunResult(0, b"", b"")]
+        self.stream_chunks = (
+            stream_chunks if stream_chunks is not None else [b"dump-data"]
+        )
+        self.run_results = (
+            run_results if run_results is not None else [RunResult(0, b"", b"")]
+        )
         self.run_calls: list[tuple[list[str], dict[str, str] | None]] = []
         self.stream_calls: list[list[str]] = []
         # content of the script passed to psql -f, captured before cleanup
@@ -236,7 +240,9 @@ def test_is_ancestor_on_real_chain(alembic_head_and_graph) -> None:
 
 
 @pytest.mark.asyncio
-async def test_validate_same_revision(monkeypatch, tmp_path, alembic_head_and_graph) -> None:
+async def test_validate_same_revision(
+    monkeypatch, tmp_path, alembic_head_and_graph
+) -> None:
     head, _graph = alembic_head_and_graph
     svc = _make_service(monkeypatch, tmp_path, db_revision=head)
     result = await svc.validate_dump_file(make_dump(tmp_path, head))
@@ -245,7 +251,9 @@ async def test_validate_same_revision(monkeypatch, tmp_path, alembic_head_and_gr
 
 
 @pytest.mark.asyncio
-async def test_validate_ancestor_triggers_upgrade(monkeypatch, tmp_path, alembic_head_and_graph) -> None:
+async def test_validate_ancestor_triggers_upgrade(
+    monkeypatch, tmp_path, alembic_head_and_graph
+) -> None:
     head, graph = alembic_head_and_graph
     initial = next(rev for rev, downs in graph.items() if not downs)
     svc = _make_service(monkeypatch, tmp_path, db_revision=head)
@@ -254,7 +262,9 @@ async def test_validate_ancestor_triggers_upgrade(monkeypatch, tmp_path, alembic
 
 
 @pytest.mark.asyncio
-async def test_validate_unknown_revision_rejected(monkeypatch, tmp_path, alembic_head_and_graph) -> None:
+async def test_validate_unknown_revision_rejected(
+    monkeypatch, tmp_path, alembic_head_and_graph
+) -> None:
     head, _graph = alembic_head_and_graph
     svc = _make_service(monkeypatch, tmp_path, db_revision=head)
     with pytest.raises(BackupConflictError, match="unbekannte"):
@@ -304,11 +314,15 @@ async def test_create_dump_stream_prepends_meta(monkeypatch, tmp_path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_restore_success(monkeypatch, tmp_path, patched_backup_module_engines) -> None:
+async def test_restore_success(
+    monkeypatch, tmp_path, patched_backup_module_engines
+) -> None:
     calls: list[str] = []
     runner = FakeRunner(stream_chunks=[b"safety-dump"])
     svc = _make_service(monkeypatch, tmp_path, db_revision="revA", runner=runner)
-    monkeypatch.setattr(svc, "_reset_schema_sync", lambda maint, db: calls.append("reset"))
+    monkeypatch.setattr(
+        svc, "_reset_schema_sync", lambda maint, db: calls.append("reset")
+    )
     monkeypatch.setattr(svc, "_upgrade_head_sync", lambda: calls.append("upgrade"))
 
     result = await svc.restore(
@@ -332,10 +346,14 @@ async def test_restore_success(monkeypatch, tmp_path, patched_backup_module_engi
 
 
 @pytest.mark.asyncio
-async def test_restore_with_upgrade(monkeypatch, tmp_path, patched_backup_module_engines) -> None:
+async def test_restore_with_upgrade(
+    monkeypatch, tmp_path, patched_backup_module_engines
+) -> None:
     calls: list[str] = []
     svc = _make_service(monkeypatch, tmp_path, db_revision="revOld")
-    monkeypatch.setattr(svc, "_reset_schema_sync", lambda maint, db: calls.append("reset"))
+    monkeypatch.setattr(
+        svc, "_reset_schema_sync", lambda maint, db: calls.append("reset")
+    )
     monkeypatch.setattr(svc, "_upgrade_head_sync", lambda: calls.append("upgrade"))
 
     dump_path = tmp_path / "upload.sql"
@@ -361,12 +379,16 @@ async def test_restore_failure_triggers_rollback(
         ],
     )
     svc = _make_service(monkeypatch, tmp_path, db_revision="revA", runner=runner)
-    monkeypatch.setattr(svc, "_reset_schema_sync", lambda maint, db: calls.append("reset"))
+    monkeypatch.setattr(
+        svc, "_reset_schema_sync", lambda maint, db: calls.append("reset")
+    )
     monkeypatch.setattr(svc, "_upgrade_head_sync", lambda: calls.append("upgrade"))
 
     dump_path = tmp_path / "upload.sql"
     dump_path.write_text("broken dump", encoding="utf-8")
-    with pytest.raises(BackupExecutionError, match="Wiederherstellung fehlgeschlagen") as excinfo:
+    with pytest.raises(
+        BackupExecutionError, match="Wiederherstellung fehlgeschlagen"
+    ) as excinfo:
         await svc.restore(
             dump_path,
             DumpValidation(revision="revA", needs_upgrade=False, head_revision="revA"),
@@ -547,7 +569,9 @@ def test_restore_reports_upgrade_result(client, stub_service) -> None:
 
 
 def test_restore_execution_error_is_500(client, stub_service) -> None:
-    stub_service.restore_error = BackupExecutionError("Wiederherstellung fehlgeschlagen: Boom")
+    stub_service.restore_error = BackupExecutionError(
+        "Wiederherstellung fehlgeschlagen: Boom"
+    )
     response = _post_restore(client)
     assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
     assert "Wiederherstellung fehlgeschlagen" in response.json()["detail"]

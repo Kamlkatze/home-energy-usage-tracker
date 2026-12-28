@@ -1,4 +1,5 @@
 """Tests for the TOTP enrollment endpoints (/api/auth/totp)."""
+
 import pyotp
 from fastapi.testclient import TestClient
 
@@ -85,7 +86,9 @@ def test_totp_enable_with_valid_code_activates(db_session, client):
     create_user(db_session)
     login(client)
     secret = client.post("/api/auth/totp/setup").json()["secret"]
-    response = client.post("/api/auth/totp/enable", json={"code": totp_headers_code(secret)})
+    response = client.post(
+        "/api/auth/totp/enable", json={"code": totp_headers_code(secret)}
+    )
     assert response.status_code == 200
     assert response.json() == {"enabled": True, "pending_setup": False}
     db_session.expire_all()
@@ -106,7 +109,12 @@ def test_totp_full_flow_login_after_enable(db_session, client):
     create_user(db_session)
     login(client)
     secret = client.post("/api/auth/totp/setup").json()["secret"]
-    assert client.post("/api/auth/totp/enable", json={"code": totp_headers_code(secret)}).status_code == 200
+    assert (
+        client.post(
+            "/api/auth/totp/enable", json={"code": totp_headers_code(secret)}
+        ).status_code
+        == 200
+    )
     # Fresh session: login now requires the TOTP code
     fresh_client = TestClient(app)
     response = login(fresh_client)

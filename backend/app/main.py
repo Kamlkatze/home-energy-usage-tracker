@@ -32,21 +32,22 @@ def health_check():
 async def integrity_error_handler(request: Request, exc: IntegrityError):
     logger = logging.getLogger(__name__)
     logger.exception("Database integrity error")
-    
+
     # Try to extract constraint name from the DBAPI error details
     constraint_name = None
-    if hasattr(exc, 'orig') and exc.orig:
+    if hasattr(exc, "orig") and exc.orig:
         # PostgreSQL DBAPI errors (psycopg) have diag attribute
-        if hasattr(exc.orig, 'diag') and exc.orig.diag:
-            if hasattr(exc.orig.diag, 'constraint_name'):
+        if hasattr(exc.orig, "diag") and exc.orig.diag:
+            if hasattr(exc.orig.diag, "constraint_name"):
                 constraint_name = exc.orig.diag.constraint_name
         # Fallback: try to parse from error message
         else:
             import re
+
             match = re.search(r'constraint "([^"]+)"', str(exc.orig))
             if match:
                 constraint_name = match.group(1)
-    
+
     # Map constraint names to German messages
     if constraint_name == "uq_meter_reading_date":
         message = "Für diesen Zähler existiert bereits ein Zählerstand an diesem Datum."
@@ -71,13 +72,12 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
         message = "Für diesen Zähler existiert bereits ein Tarifzeitraum mit diesem Startdatum."
     else:
         message = "Der Vorgang verletzt eine Datenbank-Beschränkung."
-    
+
     # SQLAlchemy automatically marks session as invalid after IntegrityError
     # and will roll back on next access, so we don't need to manually roll back
-    
+
     return JSONResponse(
-        status_code=status.HTTP_409_CONFLICT,
-        content={"detail": message}
+        status_code=status.HTTP_409_CONFLICT, content={"detail": message}
     )
 
 
@@ -89,4 +89,5 @@ app.include_router(public_router, prefix=settings.API_V1_PREFIX)
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -42,7 +42,7 @@ def test_create_advance_payment_open_ended(client, sample_meter_data):
         "meter_id": meter_id,
         "valid_from": "2024-01-01",
         "valid_to": None,
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
 
     response = client.post("/api/advance-payments/", json=payment_data)
@@ -59,7 +59,7 @@ def test_create_advance_payment_invalid_meter(client):
         "category": "gas",
         "meter_id": 999,
         "valid_from": "2024-01-01",
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
 
     response = client.post("/api/advance-payments/", json=payment_data)
@@ -77,7 +77,7 @@ def test_create_advance_payment_wastewater(client):
         "water_cold_meter_id": cold_meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "80.00"
+        "monthly_amount": "80.00",
     }
 
     response = client.post("/api/advance-payments/", json=payment_data)
@@ -100,7 +100,7 @@ def test_create_advance_payment_wastewater_with_garden(client):
         "water_garden_meter_id": garden_meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "80.00"
+        "monthly_amount": "80.00",
     }
 
     response = client.post("/api/advance-payments/", json=payment_data)
@@ -120,7 +120,7 @@ def test_create_advance_payment_wastewater_meter_id_set(client):
         "water_cold_meter_id": cold_meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "80.00"
+        "monthly_amount": "80.00",
     }
 
     response = client.post("/api/advance-payments/", json=payment_data)
@@ -134,7 +134,7 @@ def test_create_advance_payment_wastewater_no_cold_meter(client):
         "category": "wastewater",
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "80.00"
+        "monthly_amount": "80.00",
     }
 
     response = client.post("/api/advance-payments/", json=payment_data)
@@ -147,7 +147,7 @@ def test_create_advance_payment_non_wastewater_no_meter_id(client):
     payment_data = {
         "category": "power_import",
         "valid_from": "2024-01-01",
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
 
     response = client.post("/api/advance-payments/", json=payment_data)
@@ -166,7 +166,7 @@ def test_create_advance_payment_non_wastewater_with_water_cold(client):
         "water_cold_meter_id": cold_meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
 
     response = client.post("/api/advance-payments/", json=payment_data)
@@ -183,7 +183,9 @@ def test_read_advance_payments_empty(client):
     assert data == []
 
 
-def test_read_advance_payments_with_data(client, sample_meter_data, sample_advance_payment_data):
+def test_read_advance_payments_with_data(
+    client, sample_meter_data, sample_advance_payment_data
+):
     """Test reading advance payments after creating one."""
     meter_response = client.post("/api/meters/", json=sample_meter_data)
     meter_id = meter_response.json()["id"]
@@ -200,7 +202,9 @@ def test_read_advance_payments_with_data(client, sample_meter_data, sample_advan
     assert data[0]["monthly_amount"] == payment_data["monthly_amount"]
 
 
-def test_read_single_advance_payment(client, sample_meter_data, sample_advance_payment_data):
+def test_read_single_advance_payment(
+    client, sample_meter_data, sample_advance_payment_data
+):
     """Test reading a specific advance payment by ID."""
     meter_response = client.post("/api/meters/", json=sample_meter_data)
     meter_id = meter_response.json()["id"]
@@ -236,10 +240,7 @@ def test_update_advance_payment(client, sample_meter_data, sample_advance_paymen
     create_response = client.post("/api/advance-payments/", json=payment_data)
     payment_id = create_response.json()["id"]
 
-    update_data = {
-        "monthly_amount": "150.00",
-        "valid_to": "2025-12-31"
-    }
+    update_data = {"monthly_amount": "150.00", "valid_to": "2025-12-31"}
 
     response = client.put(f"/api/advance-payments/{payment_id}", json=update_data)
 
@@ -298,7 +299,7 @@ def test_create_overlapping_advance_payments_rejected(client, sample_meter_data)
         "meter_id": meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
 
     payment_data2 = {
@@ -306,7 +307,7 @@ def test_create_overlapping_advance_payments_rejected(client, sample_meter_data)
         "meter_id": meter_id,
         "valid_from": "2024-06-01",
         "valid_to": "2024-08-31",
-        "monthly_amount": "150.00"
+        "monthly_amount": "150.00",
     }
 
     response1 = client.post("/api/advance-payments/", json=payment_data1)
@@ -327,14 +328,14 @@ def test_create_adjacent_advance_payments_ok(client, sample_meter_data):
         "meter_id": meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
 
     payment_data2 = {
         "category": "gas",
         "meter_id": meter_id,
         "valid_from": "2025-01-01",
-        "monthly_amount": "150.00"
+        "monthly_amount": "150.00",
     }
 
     response1 = client.post("/api/advance-payments/", json=payment_data1)
@@ -344,7 +345,9 @@ def test_create_adjacent_advance_payments_ok(client, sample_meter_data):
     assert response2.status_code == 200
 
 
-def test_create_open_ended_advance_payment_conflicts_with_later(client, sample_meter_data):
+def test_create_open_ended_advance_payment_conflicts_with_later(
+    client, sample_meter_data
+):
     """An open-ended advance payment must conflict with any later period for same meter."""
     meter_response = client.post("/api/meters/", json=sample_meter_data)
     meter_id = meter_response.json()["id"]
@@ -354,14 +357,14 @@ def test_create_open_ended_advance_payment_conflicts_with_later(client, sample_m
         "meter_id": meter_id,
         "valid_from": "2024-01-01",
         "valid_to": None,
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
 
     payment_data2 = {
         "category": "gas",
         "meter_id": meter_id,
         "valid_from": "2025-01-01",
-        "monthly_amount": "150.00"
+        "monthly_amount": "150.00",
     }
 
     response1 = client.post("/api/advance-payments/", json=payment_data1)
@@ -381,7 +384,7 @@ def test_create_overlapping_wastewater_rejected(client):
         "water_cold_meter_id": cold_meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "80.00"
+        "monthly_amount": "80.00",
     }
 
     payment_data2 = {
@@ -389,7 +392,7 @@ def test_create_overlapping_wastewater_rejected(client):
         "water_cold_meter_id": cold_meter_id,
         "valid_from": "2024-06-01",
         "valid_to": "2024-08-31",
-        "monthly_amount": "90.00"
+        "monthly_amount": "90.00",
     }
 
     response1 = client.post("/api/advance-payments/", json=payment_data1)
@@ -415,13 +418,13 @@ def test_filter_advance_payments_by_meter(client, sample_meter_data):
         "category": "gas",
         "meter_id": meter_id,
         "valid_from": "2024-01-01",
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
     payment2 = {
         "category": "power_import",
         "meter_id": meter_id2,
         "valid_from": "2024-01-01",
-        "monthly_amount": "200.00"
+        "monthly_amount": "200.00",
     }
 
     client.post("/api/advance-payments/", json=payment1)
@@ -454,13 +457,13 @@ def test_filter_advance_payments_by_category(client, sample_meter_data):
         "category": "gas",
         "meter_id": meter_id,
         "valid_from": "2024-01-01",
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
     payment2 = {
         "category": "power_import",
         "meter_id": meter_id2,
         "valid_from": "2024-01-01",
-        "monthly_amount": "200.00"
+        "monthly_amount": "200.00",
     }
 
     client.post("/api/advance-payments/", json=payment1)
@@ -473,7 +476,9 @@ def test_filter_advance_payments_by_category(client, sample_meter_data):
     assert data[0]["category"] == "power_import"
 
 
-def test_advance_payments_cascade_on_meter_delete(client, sample_meter_data, sample_advance_payment_data):
+def test_advance_payments_cascade_on_meter_delete(
+    client, sample_meter_data, sample_advance_payment_data
+):
     """Deleting a meter must cascade delete its advance payments."""
     meter_response = client.post("/api/meters/", json=sample_meter_data)
     meter_id = meter_response.json()["id"]
@@ -498,7 +503,7 @@ def test_wastewater_advance_payments_cascade_on_cold_meter_delete(client):
         "water_cold_meter_id": cold_meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "80.00"
+        "monthly_amount": "80.00",
     }
 
     client.post("/api/advance-payments/", json=payment_data)
@@ -522,7 +527,7 @@ def test_same_meter_different_categories_no_overlap_conflict(client):
         "meter_id": meter_id,
         "valid_from": "2024-01-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "120.00"
+        "monthly_amount": "120.00",
     }
 
     payment_power = {
@@ -530,7 +535,7 @@ def test_same_meter_different_categories_no_overlap_conflict(client):
         "meter_id": electricity_meter_id,
         "valid_from": "2024-06-01",
         "valid_to": "2024-12-31",
-        "monthly_amount": "200.00"
+        "monthly_amount": "200.00",
     }
 
     # Different categories, different meters - should be fine

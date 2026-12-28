@@ -19,7 +19,10 @@ def _raise_if_from_after_to(from_: date, to: date) -> None:
 
 
 def _get_boundary_readings(
-    db: Session, meter_id: int, from_: date, to: date,
+    db: Session,
+    meter_id: int,
+    from_: date,
+    to: date,
 ) -> tuple[models.Reading, models.Reading]:
     """Return the (start, end) readings for the range, or raise 404.
 
@@ -135,7 +138,10 @@ def _get_overlapping_tariffs(
 
 
 def _get_boundary_readings_for_yearly_cost(
-    db: Session, meter_id: int, year: int, as_of_date: date,
+    db: Session,
+    meter_id: int,
+    year: int,
+    as_of_date: date,
     end_bound: date | None = None,
 ) -> tuple[models.Reading, models.Reading] | tuple[None, None]:
     """Find boundary readings for yearly cost calculation.
@@ -233,7 +239,10 @@ def _get_meter_or_404(db: Session, meter_id: int) -> models.Meter:
 
 
 def _get_boundary_readings_for_wastewater(
-    db: Session, meter_id: int, from_: date, to: date,
+    db: Session,
+    meter_id: int,
+    from_: date,
+    to: date,
 ) -> tuple[models.Reading, models.Reading]:
     """Return (start, end) readings for consumption over [from_, to].
 

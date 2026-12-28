@@ -24,5 +24,5 @@ class ReadingUpdate(BaseModel):
 class Reading(ReadingBase):
     id: int
     created_at: datetime
-    
+
     model_config = ConfigDict(from_attributes=True)

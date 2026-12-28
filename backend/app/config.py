@@ -1,4 +1,3 @@
-
 import os
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -51,8 +50,12 @@ def _git_commit() -> str:
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str = "postgresql+psycopg://postgres:postgres@localhost:5432/energy_tracker"
-    DATABASE_URL_ASYNC: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/energy_tracker"
+    DATABASE_URL: str = (
+        "postgresql+psycopg://postgres:postgres@localhost:5432/energy_tracker"
+    )
+    DATABASE_URL_ASYNC: str = (
+        "postgresql+asyncpg://postgres:postgres@localhost:5432/energy_tracker"
+    )
     API_V1_PREFIX: str = "/api"
     PROJECT_NAME: str = "Home Energy Usage Tracker"
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]

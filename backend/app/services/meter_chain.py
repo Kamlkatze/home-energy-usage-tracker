@@ -19,7 +19,9 @@ def get_meter_chain(db: Session, meter_id: int) -> list[models.Meter]:
     chain: list[models.Meter] = []
     current = db.query(models.Meter).filter(models.Meter.id == meter_id).first()
     if current is None:
-        raise HTTPException(status_code=404, detail=f"Meter mit ID {meter_id} nicht gefunden.")
+        raise HTTPException(
+            status_code=404, detail=f"Meter mit ID {meter_id} nicht gefunden."
+        )
 
     visited: set[int] = set()
     while current is not None:

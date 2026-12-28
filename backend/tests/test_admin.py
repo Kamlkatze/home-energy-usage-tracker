@@ -1,4 +1,5 @@
 """Tests for the admin user management endpoints (/api/admin/users)."""
+
 from fastapi.testclient import TestClient
 
 from app.main import app

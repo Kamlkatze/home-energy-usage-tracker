@@ -7,13 +7,17 @@ Covers:
 - Cost calculation: chained consumption across 2 meters
 - Cost calculation: normal (non-chained) meter remains unchanged
 """
+
 from decimal import Decimal
 
 # ---------------------------------------------------------------------------
 # Helper functions (mirror style from existing test files)
 # ---------------------------------------------------------------------------
 
-def _create_meter(client, meter_type="electricity_import", label="Test Meter", replaces_meter_id=None):
+
+def _create_meter(
+    client, meter_type="electricity_import", label="Test Meter", replaces_meter_id=None
+):
     payload = {"meter_type": meter_type, "label": label}
     if replaces_meter_id is not None:
         payload["replaces_meter_id"] = replaces_meter_id
@@ -30,8 +34,16 @@ def _create_reading(client, meter_id, value, reading_date):
     assert response.status_code == 200, response.text
 
 
-def _create_tariff(client, meter_id, valid_from, valid_to, price_per_unit,
-                   base_fee_monthly=None, gas_z_zahl=None, gas_brennwert=None):
+def _create_tariff(
+    client,
+    meter_id,
+    valid_from,
+    valid_to,
+    price_per_unit,
+    base_fee_monthly=None,
+    gas_z_zahl=None,
+    gas_brennwert=None,
+):
     payload = {
         "meter_id": meter_id,
         "tariff_kind": "consumption",
@@ -59,6 +71,7 @@ def _calculate(client, meter_id, from_, to):
 # ---------------------------------------------------------------------------
 # Schema / API round-trip tests
 # ---------------------------------------------------------------------------
+
 
 def test_create_meter_with_replaces_meter_id_in_response(client):
     """replaces_meter_id is null for a standalone meter."""
@@ -127,6 +140,7 @@ def test_update_meter_can_clear_replaces_meter_id(client):
 # Validation tests
 # ---------------------------------------------------------------------------
 
+
 def test_create_meter_self_reference_rejected(client):
     """422 when a meter tries to reference itself during creation is not possible
     (we don't know the id before creation), but setting it via update is caught."""
@@ -137,7 +151,10 @@ def test_create_meter_self_reference_rejected(client):
         json={"replaces_meter_id": meter_id},
     )
     assert response.status_code == 422
-    assert "selbst" in response.json()["detail"].lower() or "selbst" in response.json()["detail"]
+    assert (
+        "selbst" in response.json()["detail"].lower()
+        or "selbst" in response.json()["detail"]
+    )
 
 
 def test_create_meter_replaces_nonexistent_rejected(client):
@@ -189,8 +206,12 @@ def test_update_meter_replaces_different_type_rejected(client):
 def test_update_meter_type_mismatch_after_type_change_rejected(client):
     """422 when changing meter_type would make the existing replaces_meter_id invalid."""
     old_elec = _create_meter(client, meter_type="electricity_import", label="Alt Strom")
-    new_elec = _create_meter(client, meter_type="electricity_import", label="Neu Strom",
-                              replaces_meter_id=old_elec)
+    new_elec = _create_meter(
+        client,
+        meter_type="electricity_import",
+        label="Neu Strom",
+        replaces_meter_id=old_elec,
+    )
 
     # Changing new_elec to gas would conflict with old_elec (electricity)
     response = client.put(
@@ -203,6 +224,7 @@ def test_update_meter_type_mismatch_after_type_change_rejected(client):
 # ---------------------------------------------------------------------------
 # Cost calculation: normal (non-chained) meter is unchanged
 # ---------------------------------------------------------------------------
+
 
 def test_normal_meter_cost_unchanged(client):
     """A meter with no replacement chain uses the original calculation logic.
@@ -217,9 +239,12 @@ def test_normal_meter_cost_unchanged(client):
     _create_reading(client, meter_id, "1000.000", "2024-01-10")
     _create_reading(client, meter_id, "1150.500", "2024-03-10")
     _create_tariff(
-        client, meter_id,
-        valid_from="2024-01-01", valid_to="2024-12-31",
-        price_per_unit="0.35490", base_fee_monthly="12.50",
+        client,
+        meter_id,
+        valid_from="2024-01-01",
+        valid_to="2024-12-31",
+        price_per_unit="0.35490",
+        base_fee_monthly="12.50",
     )
 
     response = _calculate(client, meter_id, "2024-01-10", "2024-03-10")
@@ -234,6 +259,7 @@ def test_normal_meter_cost_unchanged(client):
 # ---------------------------------------------------------------------------
 # Cost calculation: chained consumption across 2 meters
 # ---------------------------------------------------------------------------
+
 
 def test_chained_meter_consumption(client):
     """Cost calculation follows the replacement chain.
@@ -276,10 +302,22 @@ def test_chained_meter_consumption(client):
     _create_reading(client, new_id, "200.000", "2024-06-30")
 
     # Tariffs on each meter
-    _create_tariff(client, old_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000", base_fee_monthly="10.00")
-    _create_tariff(client, new_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.40000", base_fee_monthly="10.00")
+    _create_tariff(
+        client,
+        old_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.30000",
+        base_fee_monthly="10.00",
+    )
+    _create_tariff(
+        client,
+        new_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.40000",
+        base_fee_monthly="10.00",
+    )
 
     # Query via the NEW meter id
     response = _calculate(client, new_id, "2024-01-01", "2024-06-30")
@@ -335,14 +373,21 @@ def test_chained_meter_with_tariff_change_in_chain(client):
     _create_reading(client, new_id, "300.000", "2024-09-28")
 
     # Tariffs on old meter (two periods)
-    _create_tariff(client, old_id, valid_from="2024-01-01", valid_to="2024-01-31",
-                   price_per_unit="0.20000")
-    _create_tariff(client, old_id, valid_from="2024-02-01", valid_to=None,
-                   price_per_unit="0.25000")
+    _create_tariff(
+        client,
+        old_id,
+        valid_from="2024-01-01",
+        valid_to="2024-01-31",
+        price_per_unit="0.20000",
+    )
+    _create_tariff(
+        client, old_id, valid_from="2024-02-01", valid_to=None, price_per_unit="0.25000"
+    )
 
     # Tariff on new meter
-    _create_tariff(client, new_id, valid_from="2024-04-01", valid_to=None,
-                   price_per_unit="0.35000")
+    _create_tariff(
+        client, new_id, valid_from="2024-04-01", valid_to=None, price_per_unit="0.35000"
+    )
 
     response = _calculate(client, new_id, "2024-01-01", "2024-09-28")
 
@@ -361,8 +406,9 @@ def test_chained_meter_404_when_no_readings_anywhere(client):
     old_id = _create_meter(client, label="Leer alt")
     new_id = _create_meter(client, label="Leer neu", replaces_meter_id=old_id)
 
-    _create_tariff(client, new_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000")
+    _create_tariff(
+        client, new_id, valid_from="2024-01-01", valid_to=None, price_per_unit="0.30000"
+    )
 
     response = _calculate(client, new_id, "2024-01-01", "2024-12-31")
 
@@ -385,10 +431,12 @@ def test_chained_meter_no_negative_consumption(client):
     _create_reading(client, new_id, "0.000", "2024-04-01")
     _create_reading(client, new_id, "500.000", "2024-06-30")
 
-    _create_tariff(client, old_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000")
-    _create_tariff(client, new_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000")
+    _create_tariff(
+        client, old_id, valid_from="2024-01-01", valid_to=None, price_per_unit="0.30000"
+    )
+    _create_tariff(
+        client, new_id, valid_from="2024-01-01", valid_to=None, price_per_unit="0.30000"
+    )
 
     response = _calculate(client, new_id, "2024-01-01", "2024-06-30")
 
@@ -414,8 +462,9 @@ def test_chained_meter_only_new_meter_has_readings_in_range(client):
     _create_reading(client, new_id, "0.000", "2024-01-01")
     _create_reading(client, new_id, "400.000", "2024-06-30")
 
-    _create_tariff(client, new_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.40000")
+    _create_tariff(
+        client, new_id, valid_from="2024-01-01", valid_to=None, price_per_unit="0.40000"
+    )
 
     # Query only in 2024 (entirely in new meter's range)
     response = _calculate(client, new_id, "2024-01-01", "2024-06-30")

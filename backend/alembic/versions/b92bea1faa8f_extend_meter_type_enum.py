@@ -12,25 +12,26 @@ USING cast would fail loudly instead of silently corrupting data.
 
 Downgrade restores the original 3-value enum (same swap technique).
 """
+
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = 'b92bea1faa8f'
-down_revision = '1f8d3205b439'
+revision = "b92bea1faa8f"
+down_revision = "1f8d3205b439"
 branch_labels = None
 depends_on = None
 
-ENUM_NAME = 'metertype'
-TMP_ENUM_NAME = 'metertype_new'
+ENUM_NAME = "metertype"
+TMP_ENUM_NAME = "metertype_new"
 
-OLD_VALUES = ('electricity', 'gas', 'water')
+OLD_VALUES = ("electricity", "gas", "water")
 NEW_VALUES = (
-    'gas',
-    'water_cold',
-    'water_garden',
-    'electricity_import',
-    'electricity_export',
-    'electricity_production',
+    "gas",
+    "water_cold",
+    "water_garden",
+    "electricity_import",
+    "electricity_export",
+    "electricity_production",
 )
 
 

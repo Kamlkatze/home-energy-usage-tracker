@@ -5,13 +5,14 @@ Revises: b65e5e4f6fbc
 Create Date: 2026-09-18 18:30:35.074102
 
 """
+
 import sqlalchemy as sa
 
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision = '60757ca5eeef'
-down_revision = 'b65e5e4f6fbc'
+revision = "60757ca5eeef"
+down_revision = "b65e5e4f6fbc"
 branch_labels = None
 depends_on = None
 
@@ -26,12 +27,15 @@ def upgrade() -> None:
 
     # Step 2: Add category as nullable initially for data migration.
     op.add_column(
-        'advance_payments',
+        "advance_payments",
         sa.Column(
-            'category',
+            "category",
             sa.Enum(
-                'gas', 'cold_water', 'wastewater', 'power_import',
-                name='advancepaymentcategory',
+                "gas",
+                "cold_water",
+                "wastewater",
+                "power_import",
+                name="advancepaymentcategory",
                 create_type=False,
             ),
             nullable=True,
@@ -40,33 +44,38 @@ def upgrade() -> None:
 
     # Step 3: Add new FK columns (nullable).
     op.add_column(
-        'advance_payments',
-        sa.Column('water_cold_meter_id', sa.Integer(), nullable=True),
+        "advance_payments",
+        sa.Column("water_cold_meter_id", sa.Integer(), nullable=True),
     )
     op.add_column(
-        'advance_payments',
-        sa.Column('water_garden_meter_id', sa.Integer(), nullable=True),
+        "advance_payments",
+        sa.Column("water_garden_meter_id", sa.Integer(), nullable=True),
     )
 
     # Step 4: Make meter_id nullable.
     op.alter_column(
-        'advance_payments', 'meter_id',
+        "advance_payments",
+        "meter_id",
         existing_type=sa.INTEGER(),
         nullable=True,
     )
 
     # Step 5: Create foreign key constraints for the new columns.
     op.create_foreign_key(
-        'fk_advance_payments_water_cold_meter_id',
-        'advance_payments', 'meters',
-        ['water_cold_meter_id'], ['id'],
-        ondelete='CASCADE',
+        "fk_advance_payments_water_cold_meter_id",
+        "advance_payments",
+        "meters",
+        ["water_cold_meter_id"],
+        ["id"],
+        ondelete="CASCADE",
     )
     op.create_foreign_key(
-        'fk_advance_payments_water_garden_meter_id',
-        'advance_payments', 'meters',
-        ['water_garden_meter_id'], ['id'],
-        ondelete='CASCADE',
+        "fk_advance_payments_water_garden_meter_id",
+        "advance_payments",
+        "meters",
+        ["water_garden_meter_id"],
+        ["id"],
+        ondelete="CASCADE",
     )
 
     # Step 6: Data migration – fill category based on the linked meter type.
@@ -81,10 +90,14 @@ def upgrade() -> None:
 
     # Step 7: Set category NOT NULL now that data is migrated.
     op.alter_column(
-        'advance_payments', 'category',
+        "advance_payments",
+        "category",
         existing_type=sa.Enum(
-            'gas', 'cold_water', 'wastewater', 'power_import',
-            name='advancepaymentcategory',
+            "gas",
+            "cold_water",
+            "wastewater",
+            "power_import",
+            name="advancepaymentcategory",
             create_type=False,
         ),
         nullable=False,
@@ -154,18 +167,21 @@ def upgrade() -> None:
 
     # Step 13: Create indexes for the new FK columns.
     op.create_index(
-        op.f('ix_advance_payments_water_cold_meter_id'),
-        'advance_payments', ['water_cold_meter_id'],
+        op.f("ix_advance_payments_water_cold_meter_id"),
+        "advance_payments",
+        ["water_cold_meter_id"],
         unique=False,
     )
     op.create_index(
-        op.f('ix_advance_payments_water_garden_meter_id'),
-        'advance_payments', ['water_garden_meter_id'],
+        op.f("ix_advance_payments_water_garden_meter_id"),
+        "advance_payments",
+        ["water_garden_meter_id"],
         unique=False,
     )
     op.create_index(
-        op.f('ix_advance_payments_category'),
-        'advance_payments', ['category'],
+        op.f("ix_advance_payments_category"),
+        "advance_payments",
+        ["category"],
         unique=False,
     )
 
@@ -173,16 +189,16 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Step 1: Drop indexes.
     op.drop_index(
-        op.f('ix_advance_payments_category'),
-        table_name='advance_payments',
+        op.f("ix_advance_payments_category"),
+        table_name="advance_payments",
     )
     op.drop_index(
-        op.f('ix_advance_payments_water_garden_meter_id'),
-        table_name='advance_payments',
+        op.f("ix_advance_payments_water_garden_meter_id"),
+        table_name="advance_payments",
     )
     op.drop_index(
-        op.f('ix_advance_payments_water_cold_meter_id'),
-        table_name='advance_payments',
+        op.f("ix_advance_payments_water_cold_meter_id"),
+        table_name="advance_payments",
     )
 
     # Step 2: Drop EXCLUDE constraints.
@@ -219,25 +235,28 @@ def downgrade() -> None:
 
     # Step 5: Drop foreign key constraints (named).
     op.drop_constraint(
-        'fk_advance_payments_water_garden_meter_id',
-        'advance_payments', type_='foreignkey',
+        "fk_advance_payments_water_garden_meter_id",
+        "advance_payments",
+        type_="foreignkey",
     )
     op.drop_constraint(
-        'fk_advance_payments_water_cold_meter_id',
-        'advance_payments', type_='foreignkey',
+        "fk_advance_payments_water_cold_meter_id",
+        "advance_payments",
+        type_="foreignkey",
     )
 
     # Step 6: Revert meter_id to NOT NULL (must happen before column drops).
     op.alter_column(
-        'advance_payments', 'meter_id',
+        "advance_payments",
+        "meter_id",
         existing_type=sa.INTEGER(),
         nullable=False,
     )
 
     # Step 7: Drop columns (order matters – drop FKs before referenced cols).
-    op.drop_column('advance_payments', 'water_garden_meter_id')
-    op.drop_column('advance_payments', 'water_cold_meter_id')
-    op.drop_column('advance_payments', 'category')
+    op.drop_column("advance_payments", "water_garden_meter_id")
+    op.drop_column("advance_payments", "water_cold_meter_id")
+    op.drop_column("advance_payments", "category")
 
     # Step 8: Drop the enum type.
     op.execute("DROP TYPE IF EXISTS advancepaymentcategory")

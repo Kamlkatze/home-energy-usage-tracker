@@ -22,5 +22,5 @@ class Reading(Base, TimestampMixin):
     value: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
     reading_date: Mapped[date] = mapped_column(Date, nullable=False)
     note: Mapped[str | None] = mapped_column(String(500))
-    
+
     meter: Mapped["Meter"] = relationship(back_populates="readings")

@@ -22,7 +22,9 @@ def test_meta_returns_app_version_and_git_commit(client) -> None:
     assert body["app_version"] == pyproject["project"]["version"]
 
 
-def test_meta_git_commit_resolved_live_per_request(client, monkeypatch, tmp_path) -> None:
+def test_meta_git_commit_resolved_live_per_request(
+    client, monkeypatch, tmp_path
+) -> None:
     # The endpoint must re-resolve the commit on every request (from the
     # .git directory next to the working dir), not use the value cached in
     # settings at process start - otherwise a `git pull` on the host would

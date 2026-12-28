@@ -15,11 +15,13 @@ Covers:
 - Invalid range (from > to) → 422
 - Empty database → empty list
 """
+
 from decimal import Decimal
 
 
-def _create_meter(client, meter_type="electricity_import", label="Test Meter",
-                  replaces_meter_id=None):
+def _create_meter(
+    client, meter_type="electricity_import", label="Test Meter", replaces_meter_id=None
+):
     payload = {"meter_type": meter_type, "label": label}
     if replaces_meter_id is not None:
         payload["replaces_meter_id"] = replaces_meter_id
@@ -36,9 +38,18 @@ def _create_reading(client, meter_id, value, reading_date):
     assert response.status_code == 200, response.text
 
 
-def _create_tariff(client, meter_id, valid_from, valid_to, price_per_unit,
-                   base_fee_monthly=None, gas_z_zahl=None, gas_brennwert=None,
-                   metering_fee_monthly=None, tariff_kind="consumption"):
+def _create_tariff(
+    client,
+    meter_id,
+    valid_from,
+    valid_to,
+    price_per_unit,
+    base_fee_monthly=None,
+    gas_z_zahl=None,
+    gas_brennwert=None,
+    metering_fee_monthly=None,
+    tariff_kind="consumption",
+):
     payload = {
         "meter_id": meter_id,
         "tariff_kind": tariff_kind,
@@ -75,8 +86,14 @@ def test_multiple_readings_correct_deltas(client):
     _create_reading(client, meter_id, "1000.000", "2024-01-01")
     _create_reading(client, meter_id, "1100.000", "2024-02-01")
     _create_reading(client, meter_id, "1250.000", "2024-03-01")
-    _create_tariff(client, meter_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000", base_fee_monthly="10.00")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.30000",
+        base_fee_monthly="10.00",
+    )
 
     response = _get_timeseries(client, "2024-01-15", "2024-03-15")
     assert response.status_code == 200
@@ -110,8 +127,13 @@ def test_first_reading_has_previous_before_from(client):
     _create_reading(client, meter_id, "500.000", "2024-01-01")
     _create_reading(client, meter_id, "600.000", "2024-06-01")
     _create_reading(client, meter_id, "800.000", "2024-12-01")
-    _create_tariff(client, meter_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.30000",
+    )
 
     response = _get_timeseries(client, "2024-02-01", "2024-07-01")
     assert response.status_code == 200
@@ -131,8 +153,13 @@ def test_first_reading_no_previous(client):
     meter_id = _create_meter(client, label="Ohne Vorgänger")
     _create_reading(client, meter_id, "500.000", "2024-06-01")
     _create_reading(client, meter_id, "600.000", "2024-12-01")
-    _create_tariff(client, meter_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30000")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.30000",
+    )
 
     response = _get_timeseries(client, "2024-02-01", "2024-07-01")
     assert response.status_code == 200
@@ -160,8 +187,9 @@ def test_replacement_chain_cross_boundary(client):
     """Replacement chain: reading in successor has predecessor's reading as
     previous → delta correctly spans chain boundary."""
     old_id = _create_meter(client, label="Alt", meter_type="gas")
-    new_id = _create_meter(client, label="Neu", meter_type="gas",
-                           replaces_meter_id=old_id)
+    new_id = _create_meter(
+        client, label="Neu", meter_type="gas", replaces_meter_id=old_id
+    )
 
     # Predecessor readings.
     _create_reading(client, old_id, "0.000", "2023-12-31")
@@ -171,12 +199,26 @@ def test_replacement_chain_cross_boundary(client):
     _create_reading(client, new_id, "800.000", "2024-07-01")
     _create_reading(client, new_id, "1100.000", "2024-12-31")
 
-    _create_tariff(client, old_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.10000", base_fee_monthly=None,
-                   gas_z_zahl="0.9612", gas_brennwert="11.482")
-    _create_tariff(client, new_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.10000", base_fee_monthly=None,
-                   gas_z_zahl="0.9612", gas_brennwert="11.482")
+    _create_tariff(
+        client,
+        old_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.10000",
+        base_fee_monthly=None,
+        gas_z_zahl="0.9612",
+        gas_brennwert="11.482",
+    )
+    _create_tariff(
+        client,
+        new_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.10000",
+        base_fee_monthly=None,
+        gas_z_zahl="0.9612",
+        gas_brennwert="11.482",
+    )
 
     response = _get_timeseries(client, "2024-07-01", "2025-01-01")
     assert response.status_code == 200
@@ -213,8 +255,13 @@ def test_no_tariff_cost_null(client):
     _create_reading(client, meter_id, "1300.000", "2024-12-01")
 
     # Tariff covers [2024-01-01, 2024-04-01].
-    _create_tariff(client, meter_id, valid_from="2024-01-01",
-                   valid_to="2024-04-01", price_per_unit="0.30000")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2024-01-01",
+        valid_to="2024-04-01",
+        price_per_unit="0.30000",
+    )
 
     response = _get_timeseries(client, "2024-01-01", "2025-01-01")
     assert response.status_code == 200
@@ -261,9 +308,16 @@ def test_gas_conversion_in_cost(client):
     meter_id = _create_meter(client, meter_type="gas", label="Gas")
     _create_reading(client, meter_id, "0.000", "2024-01-01")
     _create_reading(client, meter_id, "100.000", "2024-06-01")
-    _create_tariff(client, meter_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.12000", base_fee_monthly=None,
-                   gas_z_zahl="0.9500", gas_brennwert="11.500")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.12000",
+        base_fee_monthly=None,
+        gas_z_zahl="0.9500",
+        gas_brennwert="11.500",
+    )
 
     response = _get_timeseries(client, "2024-01-01", "2024-12-31")
     assert response.status_code == 200
@@ -320,8 +374,7 @@ def test_meter_type_filter_gas(client):
     for mid in (gas_id, elec_id):
         _create_reading(client, mid, "100.000", "2024-06-01")
 
-    response = _get_timeseries(client, "2024-01-01", "2024-12-31",
-                               meter_type="gas")
+    response = _get_timeseries(client, "2024-01-01", "2024-12-31", meter_type="gas")
     assert response.status_code == 200
     data = response.json()
     assert {entry["meter_id"] for entry in data} == {gas_id}
@@ -334,8 +387,9 @@ def test_meter_type_filter_water(client):
     for mid in (water_id, garden_id):
         _create_reading(client, mid, "100.000", "2024-06-01")
 
-    response = _get_timeseries(client, "2024-01-01", "2024-12-31",
-                               meter_type="water_cold")
+    response = _get_timeseries(
+        client, "2024-01-01", "2024-12-31", meter_type="water_cold"
+    )
     assert response.status_code == 200
     data = response.json()
     assert {entry["meter_id"] for entry in data} == {water_id}
@@ -345,12 +399,15 @@ def test_meter_type_filter_electricity(client):
     """Filtering by `meter_type=electricity_import` returns only electricity
     import meters."""
     elec_id = _create_meter(client, meter_type="electricity_import", label="Strom")
-    export_id = _create_meter(client, meter_type="electricity_export", label="Einspeisung")
+    export_id = _create_meter(
+        client, meter_type="electricity_export", label="Einspeisung"
+    )
     for mid in (elec_id, export_id):
         _create_reading(client, mid, "100.000", "2024-06-01")
 
-    response = _get_timeseries(client, "2024-01-01", "2024-12-31",
-                               meter_type="electricity_import")
+    response = _get_timeseries(
+        client, "2024-01-01", "2024-12-31", meter_type="electricity_import"
+    )
     assert response.status_code == 200
     data = response.json()
     assert {entry["meter_id"] for entry in data} == {elec_id}
@@ -361,8 +418,7 @@ def test_meter_type_filter_no_match_returns_empty(client):
     elec_id = _create_meter(client, meter_type="electricity_import", label="Strom")
     _create_reading(client, elec_id, "100.000", "2024-06-01")
 
-    response = _get_timeseries(client, "2024-01-01", "2024-12-31",
-                               meter_type="gas")
+    response = _get_timeseries(client, "2024-01-01", "2024-12-31", meter_type="gas")
     assert response.status_code == 200
     assert response.json() == []
 
@@ -372,8 +428,9 @@ def test_invalid_meter_type_422(client):
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-01-01")
 
-    response = _get_timeseries(client, "2024-01-01", "2024-12-31",
-                               meter_type="invalid_type")
+    response = _get_timeseries(
+        client, "2024-01-01", "2024-12-31", meter_type="invalid_type"
+    )
     assert response.status_code == 422
 
 
@@ -381,22 +438,36 @@ def test_export_meter_feed_in_verguetung(client):
     """Export meter (Strom Einspeisung): value is an Einspeisevergütung from
     the FEED_IN tariff (kWh × rate), the CONSUMPTION tariff and any base fee
     are ignored."""
-    export_id = _create_meter(client, meter_type="electricity_export",
-                              label="Einspeisung")
+    export_id = _create_meter(
+        client, meter_type="electricity_export", label="Einspeisung"
+    )
     _create_reading(client, export_id, "0.000", "2024-01-01")
     _create_reading(client, export_id, "100.000", "2024-06-01")
 
     # FEED_IN contingency (kWh × rate); base_fee must be ignored.
-    _create_tariff(client, export_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.08400", base_fee_monthly="5.00",
-                   tariff_kind="feed_in")
+    _create_tariff(
+        client,
+        export_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.08400",
+        base_fee_monthly="5.00",
+        tariff_kind="feed_in",
+    )
     # A CONSUMPTION tariff on the same meter must NOT be used.
-    _create_tariff(client, export_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="2.33000", base_fee_monthly="10.00",
-                   tariff_kind="consumption")
+    _create_tariff(
+        client,
+        export_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="2.33000",
+        base_fee_monthly="10.00",
+        tariff_kind="consumption",
+    )
 
-    response = _get_timeseries(client, "2024-01-01", "2024-12-31",
-                               meter_type="electricity_export")
+    response = _get_timeseries(
+        client, "2024-01-01", "2024-12-31", meter_type="electricity_export"
+    )
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
@@ -414,19 +485,27 @@ def test_export_meter_feed_in_verguetung(client):
 def test_production_meter_feed_in_verguetung(client):
     """Production meter (Strom Erzeugung) without a FEED_IN tariff → value
     null even though a CONSUMPTION tariff exists (which must be ignored)."""
-    prod_id = _create_meter(client, meter_type="electricity_production",
-                            label="Erzeugung")
+    prod_id = _create_meter(
+        client, meter_type="electricity_production", label="Erzeugung"
+    )
     _create_reading(client, prod_id, "0.000", "2024-01-01")
     _create_reading(client, prod_id, "718.000", "2024-04-01")
 
     # Only a CONSUMPTION tariff exists → no Vergütung, and the wrong
     # consumption-based cost must NOT be shown.
-    _create_tariff(client, prod_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="2.33000", base_fee_monthly="10.00",
-                   tariff_kind="consumption")
+    _create_tariff(
+        client,
+        prod_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="2.33000",
+        base_fee_monthly="10.00",
+        tariff_kind="consumption",
+    )
 
-    response = _get_timeseries(client, "2024-01-01", "2024-12-31",
-                               meter_type="electricity_production")
+    response = _get_timeseries(
+        client, "2024-01-01", "2024-12-31", meter_type="electricity_production"
+    )
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
@@ -442,8 +521,14 @@ def test_cost_breakdown_fields(client):
     meter_id = _create_meter(client, label="Strom")
     _create_reading(client, meter_id, "0.000", "2026-02-01")
     _create_reading(client, meter_id, "197.000", "2026-03-01")
-    _create_tariff(client, meter_id, valid_from="2026-02-01", valid_to=None,
-                   price_per_unit="0.29850", base_fee_monthly="10.81")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2026-02-01",
+        valid_to=None,
+        price_per_unit="0.29850",
+        base_fee_monthly="10.81",
+    )
 
     response = _get_timeseries(client, "2026-02-01", "2026-03-31")
     assert response.status_code == 200
@@ -457,8 +542,9 @@ def test_cost_breakdown_fields(client):
     assert Decimal(p["base_fee_since_previous"]) == Decimal("10.81")
     assert Decimal(p["metering_fee_since_previous"]) == Decimal("0.00")
     assert Decimal(p["cost_since_previous"]) == Decimal("69.61")
-    assert Decimal(p["energy_cost_since_previous"]) + Decimal(p["base_fee_since_previous"]) \
-        + Decimal(p["metering_fee_since_previous"]) == Decimal(p["cost_since_previous"])
+    assert Decimal(p["energy_cost_since_previous"]) + Decimal(
+        p["base_fee_since_previous"]
+    ) + Decimal(p["metering_fee_since_previous"]) == Decimal(p["cost_since_previous"])
 
 
 def test_metering_fee_included_in_cost(client):
@@ -467,9 +553,15 @@ def test_metering_fee_included_in_cost(client):
     meter_id = _create_meter(client, label="Strom")
     _create_reading(client, meter_id, "0.000", "2026-02-01")
     _create_reading(client, meter_id, "100.000", "2026-03-01")
-    _create_tariff(client, meter_id, valid_from="2026-02-01", valid_to=None,
-                   price_per_unit="0.30", base_fee_monthly="10.00",
-                   metering_fee_monthly="3.00")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2026-02-01",
+        valid_to=None,
+        price_per_unit="0.30",
+        base_fee_monthly="10.00",
+        metering_fee_monthly="3.00",
+    )
 
     response = _get_timeseries(client, "2026-02-01", "2026-03-31")
     assert response.status_code == 200
@@ -485,8 +577,14 @@ def test_first_reading_breakdown_null(client):
     """First reading with no previous → all cost breakdown fields null."""
     meter_id = _create_meter(client, label="Strom")
     _create_reading(client, meter_id, "500.000", "2024-06-01")
-    _create_tariff(client, meter_id, valid_from="2024-01-01", valid_to=None,
-                   price_per_unit="0.30", base_fee_monthly="10.00")
+    _create_tariff(
+        client,
+        meter_id,
+        valid_from="2024-01-01",
+        valid_to=None,
+        price_per_unit="0.30",
+        base_fee_monthly="10.00",
+    )
 
     response = _get_timeseries(client, "2024-02-01", "2024-07-01")
     assert response.status_code == 200

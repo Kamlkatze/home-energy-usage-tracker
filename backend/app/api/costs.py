@@ -66,10 +66,18 @@ def calculate_costs(
         consumption = round_billed_consumption(raw_consumption)
 
         tariffs = _get_overlapping_tariffs(
-            db, meter_id, models.TariffKind.CONSUMPTION, from_, to,
+            db,
+            meter_id,
+            models.TariffKind.CONSUMPTION,
+            from_,
+            to,
         )
         base_fee_total, total_cost, price_per_unit = _compute_cost_fields_multiperiod(
-            consumption, tariffs, from_, to, meter_type=meter.meter_type,
+            consumption,
+            tariffs,
+            from_,
+            to,
+            meter_type=meter.meter_type,
         )
     else:
         # Chain path: follow the replacement chain.
@@ -79,7 +87,10 @@ def calculate_costs(
         # rounded (billed) total, keeping the proportional split.
         segments = _rescale_segments(segments, raw_consumption, consumption)
         base_fee_total, total_cost, price_per_unit = _compute_chain_cost(
-            db, chain, segments, models.TariffKind.CONSUMPTION,
+            db,
+            chain,
+            segments,
+            models.TariffKind.CONSUMPTION,
         )
 
     return schemas.CostCalculationResponse(
@@ -114,7 +125,10 @@ def calculate_wastewater_costs(
 
     if len(cold_chain) == 1:
         start_reading, end_reading = _get_boundary_readings(
-            db, water_cold_meter_id, from_, to,
+            db,
+            water_cold_meter_id,
+            from_,
+            to,
         )
         cold_consumption = round_billed_consumption(
             end_reading.value - start_reading.value
@@ -122,7 +136,10 @@ def calculate_wastewater_costs(
         _raise_if_negative(end_reading.value - start_reading.value)
     else:
         cold_consumption, _cold_segments = _get_chain_consumption(
-            db, cold_chain, from_, to,
+            db,
+            cold_chain,
+            from_,
+            to,
         )
         cold_consumption = round_billed_consumption(cold_consumption)
 
@@ -135,14 +152,20 @@ def calculate_wastewater_costs(
         garden_chain = get_meter_chain(db, water_garden_meter_id)
         if len(garden_chain) == 1:
             garden_start, garden_end = _get_boundary_readings(
-                db, water_garden_meter_id, from_, to,
+                db,
+                water_garden_meter_id,
+                from_,
+                to,
             )
             garden_consumption = round_billed_consumption(
                 garden_end.value - garden_start.value
             )
         else:
             garden_consumption, _ = _get_chain_consumption(
-                db, garden_chain, from_, to,
+                db,
+                garden_chain,
+                from_,
+                to,
             )
             garden_consumption = round_billed_consumption(garden_consumption)
         # A garden consumption exceeding the cold consumption is a data
@@ -155,10 +178,17 @@ def calculate_wastewater_costs(
     # The wastewater tariff is attached to the cold-water meter (newest in chain).
     if len(cold_chain) == 1:
         tariffs = _get_overlapping_tariffs(
-            db, water_cold_meter_id, models.TariffKind.WASTEWATER, from_, to,
+            db,
+            water_cold_meter_id,
+            models.TariffKind.WASTEWATER,
+            from_,
+            to,
         )
         base_fee_total, total_cost, price_per_unit = _compute_cost_fields_multiperiod(
-            wastewater_consumption, tariffs, from_, to,
+            wastewater_consumption,
+            tariffs,
+            from_,
+            to,
         )
     else:
         # For a chain, use the tariff segments aligned with the cold meter chain
@@ -189,7 +219,9 @@ def calculate_wastewater_costs(
     )
 
 
-@router.get("/yearly-projection", response_model=schemas.YearlyProjectionWithCostResponse)
+@router.get(
+    "/yearly-projection", response_model=schemas.YearlyProjectionWithCostResponse
+)
 def get_yearly_projection_with_cost(
     meter_id: int = Query(..., description="Zähler ID"),
     year: int = Query(..., description="Jahr für das die Hochrechnung erstellt wird"),
@@ -283,7 +315,11 @@ def get_yearly_projection_with_cost(
             # For ongoing years, use projection-like boundary reading logic
             # This ensures consistency with projection's actual_consumption_to_date
             boundary_readings = _get_boundary_readings_for_yearly_cost(
-                db, meter_id, year, as_of_date, end_bound=effective_end,
+                db,
+                meter_id,
+                year,
+                as_of_date,
+                end_bound=effective_end,
             )
 
             if boundary_readings[0] is not None and boundary_readings[1] is not None:
@@ -305,7 +341,9 @@ def get_yearly_projection_with_cost(
                     overlap_days = (cost_end_date - cost_start_date).days
                     if overlap_days > 0:
                         prorated_consumption = (
-                            total_consumption * Decimal(overlap_days) / Decimal(total_days)
+                            total_consumption
+                            * Decimal(overlap_days)
+                            / Decimal(total_days)
                         )
                         # Billed quantity: whole units (projections stay
                         # unrounded, but the actual-cost path mirrors the
@@ -316,7 +354,11 @@ def get_yearly_projection_with_cost(
 
                         # Get tariffs covering the period
                         tariffs_period = _get_overlapping_tariffs(
-                            db, meter_id, models.TariffKind.CONSUMPTION, cost_start_date, cost_end_date,
+                            db,
+                            meter_id,
+                            models.TariffKind.CONSUMPTION,
+                            cost_start_date,
+                            cost_end_date,
                         )
 
                         # Calculate cost using existing multi-period logic
@@ -358,7 +400,11 @@ def get_yearly_projection_with_cost(
             try:
                 # Get tariffs covering the full year
                 tariffs_year = _get_overlapping_tariffs(
-                    db, meter_id, models.TariffKind.CONSUMPTION, year_start, year_end,
+                    db,
+                    meter_id,
+                    models.TariffKind.CONSUMPTION,
+                    year_start,
+                    year_end,
                 )
 
                 # Calculate cost for the full year
@@ -395,12 +441,8 @@ def get_yearly_projection_with_cost(
             # in €/kWh: convert the projected consumption with the active
             # tariff's own conversion factors BEFORE applying
             # price_per_unit (same rule as _compute_cost_fields_multiperiod).
-            if (
-                meter.meter_type == models.MeterType.GAS
-                and (
-                    active_tariff.gas_z_zahl is None
-                    or active_tariff.gas_brennwert is None
-                )
+            if meter.meter_type == models.MeterType.GAS and (
+                active_tariff.gas_z_zahl is None or active_tariff.gas_brennwert is None
             ):
                 message = _GAS_CONVERSION_FIELDS_MESSAGE
             else:
@@ -419,7 +461,8 @@ def get_yearly_projection_with_cost(
                 base_fee_annual_raw = base_fee_monthly * Decimal(12)
                 total_cost_raw = energy_cost + base_fee_annual_raw
                 projected_annual_cost = total_cost_raw.quantize(
-                    _CENT, rounding=ROUND_HALF_UP,
+                    _CENT,
+                    rounding=ROUND_HALF_UP,
                 )
         else:
             message = "Kein aktiver Tarif für dieses Datum gefunden."
@@ -440,7 +483,9 @@ def get_yearly_projection_with_cost(
         as_of_date=as_of_date,
         actual_consumption_to_date=projection_data["actual_consumption_to_date"],
         projected_annual_consumption=projection_data["projected_annual_consumption"],
-        projected_meter_reading_end_of_year=projection_data["projected_meter_reading_end_of_year"],
+        projected_meter_reading_end_of_year=projection_data[
+            "projected_meter_reading_end_of_year"
+        ],
         start_reading_value=projection_data.get("start_reading_value"),
         start_reading_date=projection_data.get("start_reading_date"),
         basis=projection_data["basis"],
@@ -451,13 +496,18 @@ def get_yearly_projection_with_cost(
 
 
 def _compute_total_advance_payments(
-    db: Session, meter_id: int, year: int,
+    db: Session,
+    meter_id: int,
+    year: int,
 ) -> tuple[Decimal, bool]:
     """Sum the advance payments for a meter overlapping a year, prorated by days.
     Uses meter_id for non-wastewater categories.
     """
     return _compute_total_advance_payments_by_column(
-        db, models.AdvancePayment.meter_id, meter_id, year,
+        db,
+        models.AdvancePayment.meter_id,
+        meter_id,
+        year,
     )
 
 
@@ -499,7 +549,9 @@ def _compute_total_advance_payments_by_column(
         if overlap_start > overlap_end:
             continue
         total_raw += _prorate_monthly(
-            payment.monthly_amount, overlap_start, overlap_end + timedelta(days=1),
+            payment.monthly_amount,
+            overlap_start,
+            overlap_end + timedelta(days=1),
         )
 
     total = total_raw.quantize(_CENT, rounding=ROUND_HALF_UP)
@@ -557,7 +609,12 @@ def _compute_yearly_cost_for_diff(
         projection_data["projected_annual_consumption"] is None
         or projection_data["basis"] == "insufficient_data"
     ):
-        return None, None, projection_data.get("message") or "Unzureichende Daten für die Hochrechnung."
+        return (
+            None,
+            None,
+            projection_data.get("message")
+            or "Unzureichende Daten für die Hochrechnung.",
+        )
 
     year_status = ProjectionService.analyze_year_status(year, as_of_date)
     projected_consumption = projection_data["projected_annual_consumption"]
@@ -569,7 +626,11 @@ def _compute_yearly_cost_for_diff(
         year_end = date(year, 12, 31)
         try:
             tariffs_year = _get_overlapping_tariffs(
-                db, meter_id, models.TariffKind.CONSUMPTION, year_start, year_end,
+                db,
+                meter_id,
+                models.TariffKind.CONSUMPTION,
+                year_start,
+                year_end,
             )
             _, total_cost, _ = _compute_cost_fields_multiperiod(
                 projected_consumption,
@@ -604,12 +665,8 @@ def _compute_yearly_cost_for_diff(
             else Decimal(0)
         )
 
-        if (
-            meter.meter_type == models.MeterType.GAS
-            and (
-                active_tariff.gas_z_zahl is None
-                or active_tariff.gas_brennwert is None
-            )
+        if meter.meter_type == models.MeterType.GAS and (
+            active_tariff.gas_z_zahl is None or active_tariff.gas_brennwert is None
         ):
             return None, None, _GAS_CONVERSION_FIELDS_MESSAGE
 
@@ -623,7 +680,8 @@ def _compute_yearly_cost_for_diff(
         energy_cost = projected_consumption * price_per_unit
         base_fee_annual_raw = base_fee_monthly * Decimal(12)
         total_cost = (energy_cost + base_fee_annual_raw).quantize(
-            _CENT, rounding=ROUND_HALF_UP,
+            _CENT,
+            rounding=ROUND_HALF_UP,
         )
         return total_cost, "projected", None
 
@@ -643,19 +701,27 @@ def _compute_wastewater_consumption(
     cold_chain = get_meter_chain(db, water_cold_meter_id)
     if len(cold_chain) == 1:
         start_reading, end_reading = _get_boundary_readings_for_wastewater(
-            db, water_cold_meter_id, from_, to,
+            db,
+            water_cold_meter_id,
+            from_,
+            to,
         )
         cold_consumption = end_reading.value - start_reading.value
         _raise_if_negative(cold_consumption)
     else:
-        cold_consumption, _cold_segments = _get_chain_consumption(db, cold_chain, from_, to)
+        cold_consumption, _cold_segments = _get_chain_consumption(
+            db, cold_chain, from_, to
+        )
 
     garden_consumption = Decimal(0)
     if water_garden_meter_id is not None:
         garden_chain = get_meter_chain(db, water_garden_meter_id)
         if len(garden_chain) == 1:
             garden_start, garden_end = _get_boundary_readings_for_wastewater(
-                db, water_garden_meter_id, from_, to,
+                db,
+                water_garden_meter_id,
+                from_,
+                to,
             )
             garden_consumption = garden_end.value - garden_start.value
         else:
@@ -687,7 +753,11 @@ def _compute_yearly_wastewater_cost_for_diff(
 
     try:
         wastewater_consumption = _compute_wastewater_consumption(
-            db, water_cold_meter_id, water_garden_meter_id, year_start, year_end,
+            db,
+            water_cold_meter_id,
+            water_garden_meter_id,
+            year_start,
+            year_end,
         )
     except HTTPException:
         return None, None, "Kein Zählerstand für die Schmutzwasserberechnung gefunden."
@@ -697,10 +767,17 @@ def _compute_yearly_wastewater_cost_for_diff(
     try:
         if year_status == "completed":
             tariffs = _get_overlapping_tariffs(
-                db, water_cold_meter_id, models.TariffKind.WASTEWATER, year_start, year_end,
+                db,
+                water_cold_meter_id,
+                models.TariffKind.WASTEWATER,
+                year_start,
+                year_end,
             )
             _base_fee, total_cost, _price = _compute_cost_fields_multiperiod(
-                wastewater_consumption, tariffs, year_start, year_end,
+                wastewater_consumption,
+                tariffs,
+                year_start,
+                year_end,
             )
             return total_cost, "actual", None
         active_tariff = _get_active_tariff_for_date(
@@ -710,7 +787,11 @@ def _compute_yearly_wastewater_cost_for_diff(
             target_date=as_of_date,
         )
         if active_tariff is None:
-            return None, None, "Kein aktiver Schmutzwassertarif für dieses Datum gefunden."
+            return (
+                None,
+                None,
+                "Kein aktiver Schmutzwassertarif für dieses Datum gefunden.",
+            )
 
         price_per_unit = active_tariff.price_per_unit
         base_fee_monthly = (
@@ -721,7 +802,8 @@ def _compute_yearly_wastewater_cost_for_diff(
         energy_cost = wastewater_consumption * price_per_unit
         base_fee_annual_raw = base_fee_monthly * Decimal(12)
         total_cost = (energy_cost + base_fee_annual_raw).quantize(
-            _CENT, rounding=ROUND_HALF_UP,
+            _CENT,
+            rounding=ROUND_HALF_UP,
         )
         return total_cost, "projected", None
     except HTTPException as e:
@@ -771,7 +853,10 @@ def get_advance_payment_diff(
         as_of_date = datetime.now(UTC).date()
 
     return _compute_advance_payment_diff(
-        db=db, meter_id=meter_id, year=year, as_of_date=as_of_date,
+        db=db,
+        meter_id=meter_id,
+        year=year,
+        as_of_date=as_of_date,
         water_cold_meter_id=water_cold_meter_id,
         water_garden_meter_id=water_garden_meter_id,
     )
@@ -797,41 +882,59 @@ def _compute_advance_payment_diff(
     if water_cold_meter_id is not None:
         estimated_or_actual_cost, cost_basis, cost_message = (
             _compute_yearly_wastewater_cost_for_diff(
-                db, actual_meter_id, year, as_of_date, chain,
+                db,
+                actual_meter_id,
+                year,
+                as_of_date,
+                chain,
                 water_garden_meter_id=water_garden_meter_id,
             )
         )
     else:
         estimated_or_actual_cost, cost_basis, cost_message = (
             _compute_yearly_cost_for_diff(
-                db, actual_meter_id, year, as_of_date, chain,
+                db,
+                actual_meter_id,
+                year,
+                as_of_date,
+                chain,
             )
         )
 
     # 2. Total advance payments overlapping the year
     if water_cold_meter_id is not None:
         total_advance_payments, found = _compute_total_advance_payments_by_column(
-            db, models.AdvancePayment.water_cold_meter_id, actual_meter_id, year,
+            db,
+            models.AdvancePayment.water_cold_meter_id,
+            actual_meter_id,
+            year,
         )
     else:
         total_advance_payments, found = _compute_total_advance_payments(
-            db, actual_meter_id, year,
+            db,
+            actual_meter_id,
+            year,
         )
 
     # 3. Difference
     difference = None
     if estimated_or_actual_cost is not None and found:
         difference = (total_advance_payments - estimated_or_actual_cost).quantize(
-            _CENT, rounding=ROUND_HALF_UP,
+            _CENT,
+            rounding=ROUND_HALF_UP,
         )
 
-    message = _combine_messages(cost_message, None if found else "Kein Abschlag für dieses Jahr hinterlegt.")
+    message = _combine_messages(
+        cost_message, None if found else "Kein Abschlag für dieses Jahr hinterlegt."
+    )
 
     return schemas.AdvancePaymentDiffResponse(
         meter_id=actual_meter_id,
         year=year,
         estimated_or_actual_cost=(
-            str(estimated_or_actual_cost) if estimated_or_actual_cost is not None else None
+            str(estimated_or_actual_cost)
+            if estimated_or_actual_cost is not None
+            else None
         ),
         cost_basis=cost_basis,
         total_advance_payments=str(total_advance_payments) if found else None,
@@ -884,7 +987,9 @@ def get_advance_payment_diff_by_category(
                 detail="meter_id darf nicht gesetzt sein für Kategorie wastewater.",
             )
         result = _compute_advance_payment_diff(
-            db=db, meter_id=water_cold_meter_id, year=year,
+            db=db,
+            meter_id=water_cold_meter_id,
+            year=year,
             as_of_date=as_of_date,
             water_cold_meter_id=water_cold_meter_id,
             water_garden_meter_id=water_garden_meter_id,
@@ -906,7 +1011,10 @@ def get_advance_payment_diff_by_category(
                 detail="water_garden_meter_id darf nicht gesetzt sein für diese Kategorie.",
             )
         result = _compute_advance_payment_diff(
-            db=db, meter_id=meter_id, year=year, as_of_date=as_of_date,
+            db=db,
+            meter_id=meter_id,
+            year=year,
+            as_of_date=as_of_date,
         )
 
     # Add category to the response
@@ -922,7 +1030,9 @@ def _compute_yearly_cost_for_chain(
     year: int,
     as_of_date: date,
     chain: list[models.Meter],
-) -> tuple[Decimal | None, Decimal | None, Literal["actual", "projected"] | None, str | None]:
+) -> tuple[
+    Decimal | None, Decimal | None, Literal["actual", "projected"] | None, str | None
+]:
     """Compute consumption, cost, and cost_basis for a chain + year.
 
     Returns (consumption, cost, cost_basis, message).
@@ -936,7 +1046,11 @@ def _compute_yearly_cost_for_chain(
 
     try:
         projection_data = ProjectionService.calculate_projection(
-            db=db, meter_id=meter_id, year=year, as_of_date=as_of_date, chain=chain,
+            db=db,
+            meter_id=meter_id,
+            year=year,
+            as_of_date=as_of_date,
+            chain=chain,
         )
     except Exception:  # noqa: BLE001
         return None, None, None, None
@@ -958,10 +1072,17 @@ def _compute_yearly_cost_for_chain(
         year_end = date(year, 12, 31)
         try:
             tariffs_year = _get_overlapping_tariffs(
-                db, meter_id, models.TariffKind.CONSUMPTION, year_start, year_end,
+                db,
+                meter_id,
+                models.TariffKind.CONSUMPTION,
+                year_start,
+                year_end,
             )
             _, total_cost, _ = _compute_cost_fields_multiperiod(
-                projected_consumption, tariffs_year, year_start, year_end,
+                projected_consumption,
+                tariffs_year,
+                year_start,
+                year_end,
                 meter_type=meter.meter_type,
             )
             return projected_consumption, total_cost, cost_basis, None
@@ -972,22 +1093,35 @@ def _compute_yearly_cost_for_chain(
     else:
         cost_basis = "projected"
         active_tariff = _get_active_tariff_for_date(
-            db=db, meter_id=meter_id, tariff_kind=models.TariffKind.CONSUMPTION,
+            db=db,
+            meter_id=meter_id,
+            tariff_kind=models.TariffKind.CONSUMPTION,
             target_date=as_of_date,
         )
         if active_tariff is None:
-            return projected_consumption, None, cost_basis, "Kein aktiver Tarif für dieses Datum gefunden."
+            return (
+                projected_consumption,
+                None,
+                cost_basis,
+                "Kein aktiver Tarif für dieses Datum gefunden.",
+            )
 
         price_per_unit = active_tariff.price_per_unit
         base_fee_monthly = (
-            active_tariff.base_fee_monthly if active_tariff.base_fee_monthly is not None else Decimal(0)
+            active_tariff.base_fee_monthly
+            if active_tariff.base_fee_monthly is not None
+            else Decimal(0)
         )
 
-        if (
-            meter.meter_type == models.MeterType.GAS
-            and (active_tariff.gas_z_zahl is None or active_tariff.gas_brennwert is None)
+        if meter.meter_type == models.MeterType.GAS and (
+            active_tariff.gas_z_zahl is None or active_tariff.gas_brennwert is None
         ):
-            return projected_consumption, None, cost_basis, _GAS_CONVERSION_FIELDS_MESSAGE
+            return (
+                projected_consumption,
+                None,
+                cost_basis,
+                _GAS_CONVERSION_FIELDS_MESSAGE,
+            )
 
         cons_for_cost = projected_consumption
         if meter.meter_type == models.MeterType.GAS:
@@ -998,12 +1132,15 @@ def _compute_yearly_cost_for_chain(
         energy_cost = cons_for_cost * price_per_unit
         base_fee_annual_raw = base_fee_monthly * Decimal(12)
         total_cost = (energy_cost + base_fee_annual_raw).quantize(
-            _CENT, rounding=ROUND_HALF_UP,
+            _CENT,
+            rounding=ROUND_HALF_UP,
         )
         return projected_consumption, total_cost, cost_basis, None
 
 
-def _get_all_reading_years_for_chain(db: Session, chain: list[models.Meter]) -> list[int]:
+def _get_all_reading_years_for_chain(
+    db: Session, chain: list[models.Meter]
+) -> list[int]:
     """Return distinct years with at least one reading anywhere in the chain, sorted."""
     chain_ids = [m.id for m in chain]
     results = (
@@ -1038,7 +1175,9 @@ def get_years_overview(
     )
     logical_meters = (
         db.query(models.Meter)
-        .outerjoin(referenced_ids, models.Meter.id == referenced_ids.c.replaces_meter_id)
+        .outerjoin(
+            referenced_ids, models.Meter.id == referenced_ids.c.replaces_meter_id
+        )
         .filter(referenced_ids.c.replaces_meter_id.is_(None))
         .order_by(models.Meter.id.asc())
         .all()
@@ -1052,22 +1191,30 @@ def get_years_overview(
         year_entries: list[schemas.YearEntry] = []
         for year in years:
             consumption, cost, cost_basis, _message = _compute_yearly_cost_for_chain(
-                db, meter.id, year, as_of_date, chain,
+                db,
+                meter.id,
+                year,
+                as_of_date,
+                chain,
             )
-            year_entries.append(schemas.YearEntry(
-                year=year,
-                consumption=str(consumption) if consumption is not None else None,
-                cost=str(cost) if cost is not None else None,
-                cost_basis=cost_basis,
-            ))
+            year_entries.append(
+                schemas.YearEntry(
+                    year=year,
+                    consumption=str(consumption) if consumption is not None else None,
+                    cost=str(cost) if cost is not None else None,
+                    cost_basis=cost_basis,
+                )
+            )
 
-        results.append(schemas.YearsOverviewItem(
-            meter_id=meter.id,
-            meter_label=meter.label,
-            meter_type=meter.meter_type.value,
-            unit=meter.unit,
-            years=year_entries,
-        ))
+        results.append(
+            schemas.YearsOverviewItem(
+                meter_id=meter.id,
+                meter_label=meter.label,
+                meter_type=meter.meter_type.value,
+                unit=meter.unit,
+                years=year_entries,
+            )
+        )
 
     return results
 
@@ -1102,7 +1249,9 @@ def get_consumption_timeseries(
     )
     logical_meters = (
         db.query(models.Meter)
-        .outerjoin(referenced_ids, models.Meter.id == referenced_ids.c.replaces_meter_id)
+        .outerjoin(
+            referenced_ids, models.Meter.id == referenced_ids.c.replaces_meter_id
+        )
         .filter(referenced_ids.c.replaces_meter_id.is_(None))
         .order_by(models.Meter.id.asc())
         .all()
@@ -1227,25 +1376,29 @@ def get_consumption_timeseries(
                         metering_fee_str = None
                         energy_cost_str = None
 
-            points.append(schemas.ConsumptionTimeseriesPoint(
-                date=reading.reading_date,
-                value=str(reading.value),
-                consumption_since_previous=consumption_str,
-                cost_since_previous=cost_str,
-                base_fee_since_previous=base_fee_str,
-                metering_fee_since_previous=metering_fee_str,
-                energy_cost_since_previous=energy_cost_str,
-            ))
+            points.append(
+                schemas.ConsumptionTimeseriesPoint(
+                    date=reading.reading_date,
+                    value=str(reading.value),
+                    consumption_since_previous=consumption_str,
+                    cost_since_previous=cost_str,
+                    base_fee_since_previous=base_fee_str,
+                    metering_fee_since_previous=metering_fee_str,
+                    energy_cost_since_previous=energy_cost_str,
+                )
+            )
 
             prev_reading = reading
 
-        results.append(schemas.ConsumptionTimeseriesItem(
-            meter_id=meter.id,
-            meter_label=meter.label,
-            meter_type=meter.meter_type.value,
-            unit=meter.unit,
-            points=points,
-        ))
+        results.append(
+            schemas.ConsumptionTimeseriesItem(
+                meter_id=meter.id,
+                meter_label=meter.label,
+                meter_type=meter.meter_type.value,
+                unit=meter.unit,
+                points=points,
+            )
+        )
 
     return results
 
@@ -1273,7 +1426,8 @@ class _ChainData:
 
 
 def _logical_meters_of_type(
-    db: Session, meter_type: models.MeterType,
+    db: Session,
+    meter_type: models.MeterType,
 ) -> list[models.Meter]:
     """Return the logical meters (chain roots) of one meter type.
 
@@ -1288,7 +1442,9 @@ def _logical_meters_of_type(
     )
     return (
         db.query(models.Meter)
-        .outerjoin(referenced_ids, models.Meter.id == referenced_ids.c.replaces_meter_id)
+        .outerjoin(
+            referenced_ids, models.Meter.id == referenced_ids.c.replaces_meter_id
+        )
         .filter(
             referenced_ids.c.replaces_meter_id.is_(None),
             models.Meter.meter_type == meter_type,
@@ -1303,7 +1459,15 @@ def _resolve_chain_consumption(
     chain: list[models.Meter],
     from_: date,
     to: date,
-) -> tuple[Decimal, models.Reading, models.Reading, list[tuple[models.Meter, date, date, Decimal]] | None] | None:
+) -> (
+    tuple[
+        Decimal,
+        models.Reading,
+        models.Reading,
+        list[tuple[models.Meter, date, date, Decimal]] | None,
+    ]
+    | None
+):
     """Resolve boundary readings and consumption for a chain over
     [from_, to] using the billing-period (Stichtag) convention.
 
@@ -1366,14 +1530,19 @@ def _resolve_chain_consumption(
         # before 'from_' belongs to the previous billing period's costs.
         cost_start = max(from_, start_reading.reading_date)
         _total, segments = _get_chain_consumption(
-            db, chain, start_reading.reading_date, to,
+            db,
+            chain,
+            start_reading.reading_date,
+            to,
         )
         # Rescale the per-segment consumptions so they sum exactly to the
         # rounded (billed) total, keeping the proportional split.
         segments = [
             (meter, max(seg_from, cost_start), seg_to, seg_consumption)
             for meter, seg_from, seg_to, seg_consumption in _rescale_segments(
-                segments, _total, consumption,
+                segments,
+                _total,
+                consumption,
             )
             if max(seg_from, cost_start) < seg_to
         ] or None
@@ -1410,13 +1579,20 @@ def _collect_chain_data(
         if resolved is None:
             continue
         consumption, start_reading, end_reading, segments = resolved
-        chain_data.append(_ChainData(
-            chain=chain, consumption=consumption, segments=segments, unit=chain[-1].unit,
-            start_date=start_reading.reading_date, start_value=start_reading.value,
-            end_date=end_reading.reading_date, end_value=end_reading.value,
-            cost_start=max(from_, start_reading.reading_date),
-            cost_end=min(to, end_reading.reading_date),
-        ))
+        chain_data.append(
+            _ChainData(
+                chain=chain,
+                consumption=consumption,
+                segments=segments,
+                unit=chain[-1].unit,
+                start_date=start_reading.reading_date,
+                start_value=start_reading.value,
+                end_date=end_reading.reading_date,
+                end_value=end_reading.value,
+                cost_start=max(from_, start_reading.reading_date),
+                cost_end=min(to, end_reading.reading_date),
+            )
+        )
     return chain_data, messages
 
 
@@ -1436,14 +1612,23 @@ def _accumulate_category_costs(
     for cd, consumption in zip(chain_data, consumptions, strict=True):
         if cd.segments is None:
             tariffs = _get_overlapping_tariffs(
-                db, cd.chain[0].id, tariff_kind, cd.cost_start, cd.cost_end,
+                db,
+                cd.chain[0].id,
+                tariff_kind,
+                cd.cost_start,
+                cd.cost_end,
             )
             b, m, e = _accumulate_costs(
-                consumption, tariffs, cd.cost_start, cd.cost_end,
+                consumption,
+                tariffs,
+                cd.cost_start,
+                cd.cost_end,
                 meter_type=cd.chain[0].meter_type,
             )
         else:
-            b, m, e = _accumulate_chain_costs_raw(db, cd.chain, cd.segments, tariff_kind)
+            b, m, e = _accumulate_chain_costs_raw(
+                db, cd.chain, cd.segments, tariff_kind
+            )
         base_raw += b
         metering_raw += m
         energy_raw += e
@@ -1451,7 +1636,9 @@ def _accumulate_category_costs(
 
 
 def _round_cost_parts(
-    base_raw: Decimal, metering_raw: Decimal, energy_raw: Decimal,
+    base_raw: Decimal,
+    metering_raw: Decimal,
+    energy_raw: Decimal,
 ) -> tuple[str, str, str, str]:
     """Round the three cost components at the output boundary and derive the
     total as the exact sum of the rounded parts (same convention as the
@@ -1531,14 +1718,19 @@ def _summarize_meter_type(
     cost_parts = None
     try:
         base_raw, metering_raw, energy_raw = _accumulate_category_costs(
-            db, chain_data, [cd.consumption for cd in chain_data],
+            db,
+            chain_data,
+            [cd.consumption for cd in chain_data],
             models.TariffKind.CONSUMPTION,
         )
         cost_parts = _round_cost_parts(base_raw, metering_raw, energy_raw)
     except HTTPException as exc:
         messages.append(str(exc.detail))
     return _build_category(
-        consumption_total, chain_data[0].unit, cost_parts, messages,
+        consumption_total,
+        chain_data[0].unit,
+        cost_parts,
+        messages,
         readings=[_build_reading(cd, cd.consumption) for cd in chain_data],
     )
 
@@ -1550,14 +1742,18 @@ def _summarize_water(
 ) -> tuple[schemas.CategorySummaryCategory | None, list[_ChainData], Decimal]:
     """Aggregate cold-water consumption + cost; also returns the cold chain
     data and the total cold consumption for the wastewater derivation."""
-    chain_data, messages = _collect_chain_data(db, models.MeterType.WATER_COLD, from_, to)
+    chain_data, messages = _collect_chain_data(
+        db, models.MeterType.WATER_COLD, from_, to
+    )
     if not chain_data:
         return None, [], Decimal(0)
     consumption_total = sum((cd.consumption for cd in chain_data), Decimal(0))
     cost_parts = None
     try:
         base_raw, metering_raw, energy_raw = _accumulate_category_costs(
-            db, chain_data, [cd.consumption for cd in chain_data],
+            db,
+            chain_data,
+            [cd.consumption for cd in chain_data],
             models.TariffKind.CONSUMPTION,
         )
         cost_parts = _round_cost_parts(base_raw, metering_raw, energy_raw)
@@ -1565,7 +1761,10 @@ def _summarize_water(
         messages.append(str(exc.detail))
     return (
         _build_category(
-            consumption_total, chain_data[0].unit, cost_parts, messages,
+            consumption_total,
+            chain_data[0].unit,
+            cost_parts,
+            messages,
             readings=[_build_reading(cd, cd.consumption) for cd in chain_data],
         ),
         chain_data,
@@ -1627,11 +1826,16 @@ def _collect_garden_consumption(
         consumption, start_reading, end_reading, _segments = resolved
         has_data = True
         total += consumption
-        entries.append(_GardenChainData(
-            meter=chain[-1], consumption=consumption,
-            start_date=start_reading.reading_date, start_value=start_reading.value,
-            end_date=end_reading.reading_date, end_value=end_reading.value,
-        ))
+        entries.append(
+            _GardenChainData(
+                meter=chain[-1],
+                consumption=consumption,
+                start_date=start_reading.reading_date,
+                start_value=start_reading.value,
+                end_date=end_reading.reading_date,
+                end_value=end_reading.value,
+            )
+        )
     return total, entries, messages, has_data
 
 
@@ -1669,9 +1873,9 @@ def _summarize_wastewater(
         else:
             garden_share = Decimal(0)
         garden_shares.append(garden_share)
-        consumptions.append(round_billed_consumption(
-            max(Decimal(0), cd.consumption - garden_share)
-        ))
+        consumptions.append(
+            round_billed_consumption(max(Decimal(0), cd.consumption - garden_share))
+        )
     wastewater_total = sum(consumptions, Decimal(0))
 
     readings = [
@@ -1679,26 +1883,35 @@ def _summarize_wastewater(
         # attached to every cold chain entry (its proportional share is
         # reported as garden_consumption).
         _build_reading(
-            cd, consumption,
+            cd,
+            consumption,
             garden=garden_entries[0] if len(garden_entries) == 1 else None,
             garden_share=garden_share if len(garden_entries) == 1 else None,
         )
         for cd, consumption, garden_share in zip(
-            cold_chain_data, consumptions, garden_shares, strict=True,
+            cold_chain_data,
+            consumptions,
+            garden_shares,
+            strict=True,
         )
     ]
 
     cost_parts = None
     try:
         base_raw, metering_raw, energy_raw = _accumulate_category_costs(
-            db, cold_chain_data, consumptions,
+            db,
+            cold_chain_data,
+            consumptions,
             models.TariffKind.WASTEWATER,
         )
         cost_parts = _round_cost_parts(base_raw, metering_raw, energy_raw)
     except HTTPException as exc:
         messages.append(str(exc.detail))
     return _build_category(
-        wastewater_total, cold_chain_data[0].unit, cost_parts, messages,
+        wastewater_total,
+        cold_chain_data[0].unit,
+        cost_parts,
+        messages,
         readings=readings,
     )
 
@@ -1726,11 +1939,18 @@ def get_category_summary(
         from_date=from_,
         to_date=to,
         electricity=_summarize_meter_type(
-            db, models.MeterType.ELECTRICITY_IMPORT, from_, to,
+            db,
+            models.MeterType.ELECTRICITY_IMPORT,
+            from_,
+            to,
         ),
         water=water,
         wastewater=_summarize_wastewater(
-            db, cold_chain_data, cold_total, from_, to,
+            db,
+            cold_chain_data,
+            cold_total,
+            from_,
+            to,
         ),
         gas=_summarize_meter_type(db, models.MeterType.GAS, from_, to),
     )

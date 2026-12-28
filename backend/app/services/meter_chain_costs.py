@@ -122,12 +122,14 @@ def _get_chain_consumption(
 
         # Store segment with inclusive-exclusive dates for cost allocation
         # (seg_start_reading.reading_date inclusive, seg_end_reading.reading_date exclusive)
-        segments.append((
-            meter,
-            seg_start_reading.reading_date,
-            seg_end_reading.reading_date,
-            seg_consumption,
-        ))
+        segments.append(
+            (
+                meter,
+                seg_start_reading.reading_date,
+                seg_end_reading.reading_date,
+                seg_consumption,
+            )
+        )
         total_consumption += seg_consumption
 
     if not any_reading_found:
@@ -169,7 +171,11 @@ def _compute_chain_cost(
         # boundary (AGENTS.md).
         _seg_base_raw, _seg_metering_raw, _seg_energy_raw = (
             _compute_cost_fields_multiperiod_raw(
-                seg_consumption, tariffs, seg_from, seg_to, meter_type=meter.meter_type,
+                seg_consumption,
+                tariffs,
+                seg_from,
+                seg_to,
+                meter_type=meter.meter_type,
             )
         )
         base_fee_total_raw += _seg_base_raw
@@ -178,7 +184,9 @@ def _compute_chain_cost(
 
     base_fee_total = base_fee_total_raw.quantize(_CENT, rounding=ROUND_HALF_UP)
     fixed_cost_raw = base_fee_total_raw + metering_fee_total_raw
-    total_cost = (energy_cost_raw + fixed_cost_raw).quantize(_CENT, rounding=ROUND_HALF_UP)
+    total_cost = (energy_cost_raw + fixed_cost_raw).quantize(
+        _CENT, rounding=ROUND_HALF_UP
+    )
 
     if first_price_per_unit is None:
         # No segments were processed — should not happen but guard defensively.
@@ -211,7 +219,11 @@ def _accumulate_chain_costs_raw(
         tariffs = _get_overlapping_tariffs(db, meter.id, tariff_kind, seg_from, seg_to)
         _seg_base_raw, _seg_metering_raw, _seg_energy_raw = (
             _compute_cost_fields_multiperiod_raw(
-                seg_consumption, tariffs, seg_from, seg_to, meter_type=meter.meter_type,
+                seg_consumption,
+                tariffs,
+                seg_from,
+                seg_to,
+                meter_type=meter.meter_type,
             )
         )
         base_fee_total_raw += _seg_base_raw
@@ -235,7 +247,4 @@ def _rescale_segments(
     if original_total == 0:
         # All segments get 0 consumption
         return [(m, f, t, Decimal(0)) for m, f, t, _ in segments]
-    return [
-        (m, f, t, cons * new_total / original_total)
-        for m, f, t, cons in segments
-    ]
+    return [(m, f, t, cons * new_total / original_total) for m, f, t, cons in segments]

@@ -21,10 +21,14 @@ api_router = APIRouter(dependencies=[Depends(get_current_user)])
 
 api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
 api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
-api_router.include_router(advance_payments_router, prefix="/advance-payments", tags=["advance-payments"])
+api_router.include_router(
+    advance_payments_router, prefix="/advance-payments", tags=["advance-payments"]
+)
 api_router.include_router(backup_router, prefix="/backup", tags=["backup"])
 api_router.include_router(costs_router, prefix="/costs", tags=["costs"])
-api_router.include_router(electricity_router, prefix="/electricity", tags=["electricity"])
+api_router.include_router(
+    electricity_router, prefix="/electricity", tags=["electricity"]
+)
 api_router.include_router(meters_router, prefix="/meters", tags=["meters"])
 api_router.include_router(meta_router, prefix="/meta", tags=["meta"])
 api_router.include_router(readings_router, prefix="/readings", tags=["readings"])

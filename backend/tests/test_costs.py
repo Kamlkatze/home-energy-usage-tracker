@@ -1,6 +1,7 @@
 """
 Tests for the cost calculation endpoint (GET /api/costs/).
 """
+
 from decimal import Decimal
 
 
@@ -148,30 +149,30 @@ def test_calculate_costs_no_tariff_covers_full_range(client):
 def test_calculate_costs_range_spans_tariff_change(client):
     """Successful calculation when range spans multiple tariff periods.
 
-    Range: 2024-01-10 to 2024-12-10 (335 days)
-    Readings: 1000.000 (2024-01-10), 2500.000 (2024-12-10) -> consumption = 1500.000 kWh
-    
-Period 1: 2024-01-01 to 2024-06-30 (173 days overlap: Jan 10-31 = 22, Feb-Jun = 151)
-          price_per_unit = 0.35490, base_fee_monthly = 12.50
-        Period 2: 2024-07-01 to None (162 days overlap: Jul 1 to Dec 9)
-          price_per_unit = 0.40000, base_fee_monthly = 15.00
-    
-    Calculation:
-      Consumption allocation:
-        Period 1: 1500.000 * 173/335 = 774.626866... kWh
-        Period 2: 1500.000 * 162/335 = 725.373134... kWh
-      
-      Base fee:
-        Period 1: 12.50 * 173/30 = 72.083333...
-        Period 2: 15.00 * 162/30 = 81.000000
-        Total base_fee_total = 153.083333... -> 153.08
-      
-      Energy cost:
-        Period 1: 774.626866 * 0.35490 = 274.822...
-        Period 2: 725.373134 * 0.40000 = 290.149...
-        Total energy = 564.971...
-      
-      total_cost = 153.083333 + 565.064328 = 718.147661... -> 718.15 (ROUND_HALF_UP)
+        Range: 2024-01-10 to 2024-12-10 (335 days)
+        Readings: 1000.000 (2024-01-10), 2500.000 (2024-12-10) -> consumption = 1500.000 kWh
+
+    Period 1: 2024-01-01 to 2024-06-30 (173 days overlap: Jan 10-31 = 22, Feb-Jun = 151)
+              price_per_unit = 0.35490, base_fee_monthly = 12.50
+            Period 2: 2024-07-01 to None (162 days overlap: Jul 1 to Dec 9)
+              price_per_unit = 0.40000, base_fee_monthly = 15.00
+
+        Calculation:
+          Consumption allocation:
+            Period 1: 1500.000 * 173/335 = 774.626866... kWh
+            Period 2: 1500.000 * 162/335 = 725.373134... kWh
+
+          Base fee:
+            Period 1: 12.50 * 173/30 = 72.083333...
+            Period 2: 15.00 * 162/30 = 81.000000
+            Total base_fee_total = 153.083333... -> 153.08
+
+          Energy cost:
+            Period 1: 774.626866 * 0.35490 = 274.822...
+            Period 2: 725.373134 * 0.40000 = 290.149...
+            Total energy = 564.971...
+
+          total_cost = 153.083333 + 565.064328 = 718.147661... -> 718.15 (ROUND_HALF_UP)
     """
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-01-10")
@@ -201,7 +202,6 @@ Period 1: 2024-01-01 to 2024-06-30 (173 days overlap: Jan 10-31 = 22, Feb-Jun = 
     assert Decimal(data["price_per_unit"]) == Decimal("0.35490")
     assert Decimal(data["base_fee_total"]) == Decimal("150.73")
     assert Decimal(data["total_cost"]) == Decimal("715.79")
-
 
 
 def test_calculate_costs_from_after_to(client):
@@ -298,33 +298,33 @@ def test_calculate_costs_multiple_periods_different_price_per_unit(client):
     Range: 2024-01-10 to 2024-03-10 (60 days)
     Readings: 1000.000 (2024-01-10), 1150.500 (2024-03-10)
     -> consumption = 150.500 -> billed 151 kWh
-    
+
     Period 1: 2024-01-01 to 2024-02-15 (36 days overlap with range)
       price_per_unit = 0.30000, base_fee_monthly = 10.00
     Period 2: 2024-02-16 to 2024-12-31 (24 days overlap with range)
       price_per_unit = 0.40000, base_fee_monthly = 10.00
-    
+
     Calculation:
       Consumption allocated proportionally by days:
         Period 1: 151 * 37/60 = 93.116666... kWh
         Period 2: 151 * 23/60 = 57.883333... kWh
-      
+
       Base fee (same for both periods):
         Period 1: 10.00 * 37/30 = 12.333333...
         Period 2: 10.00 * 23/30 = 7.666666...
         Total base_fee_total = 20.000000 -> 20.00
-      
+
       Energy cost:
         Period 1: 93.116666 * 0.30000 = 27.935000
         Period 2: 57.883333 * 0.40000 = 23.153333
         Total energy = 51.088333
-      
+
       total_cost = 20.000000 + 51.088333 = 71.088333 -> 71.09 (ROUND_HALF_UP)
     """
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-01-10")
     _create_reading(client, meter_id, "1150.500", "2024-03-10")
-    
+
     # Period 1: Jan 1 to Feb 15
     _create_tariff(
         client,
@@ -363,33 +363,33 @@ def test_calculate_costs_multiple_periods_different_base_fee_monthly(client):
     Range: 2024-01-10 to 2024-03-10 (60 days)
     Readings: 1000.000 (2024-01-10), 1150.500 (2024-03-10)
     -> consumption = 150.500 -> billed 151 kWh
-    
+
     Period 1: 2024-01-01 to 2024-02-15 (37 days overlap: Jan 10-31 = 22, Feb 1-15 = 15)
       price_per_unit = 0.35000, base_fee_monthly = 5.00
     Period 2: 2024-02-16 to 2024-12-31 (23 days overlap: Feb 16-29 = 14, Mar 1-10 = 9)
       price_per_unit = 0.35000, base_fee_monthly = 15.00
-    
+
     Calculation:
       Consumption allocated proportionally by days:
         Period 1: 151 * 37/60 = 93.1166... kWh
         Period 2: 151 * 23/60 = 57.8833... kWh
-      
+
       Base fee (calendar-accurate months):
         Period 1: 5.00 * (22/31 + 15/29) = 6.1346...
         Period 2: 15.00 * (14/29 + 9/31) = 11.5962...
         Total base_fee_total (rounded): 17.7308... -> 17.73
-      
+
       Energy cost (same price):
         Period 1: 93.1166 * 0.35000 = 32.590833
         Period 2: 57.8833 * 0.35000 = 20.259167
         Total energy = 52.850000
-      
+
       total_cost = 17.7308... + 52.850000 = 70.580773 -> 70.58 (ROUND_HALF_UP)
     """
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-01-10")
     _create_reading(client, meter_id, "1150.500", "2024-03-10")
-    
+
     # Period 1: Jan 1 to Feb 15
     _create_tariff(
         client,
@@ -427,33 +427,33 @@ def test_calculate_costs_multiple_periods_both_values_different(client):
     Range: 2024-01-10 to 2024-03-10 (60 days)
     Readings: 1000.000 (2024-01-10), 1150.500 (2024-03-10)
     -> consumption = 150.500 -> billed 151 kWh
-    
+
     Period 1: 2024-01-01 to 2024-02-15 (37 days overlap: Jan 10-31 = 22, Feb 1-15 = 15)
       price_per_unit = 0.30000, base_fee_monthly = 5.00
     Period 2: 2024-02-16 to 2024-12-31 (23 days overlap: Feb 16-29 = 14, Mar 1-10 = 9)
       price_per_unit = 0.40000, base_fee_monthly = 15.00
-    
+
     Calculation:
       Consumption allocated proportionally by days:
         Period 1: 151 * 37/60 = 93.116667 kWh
         Period 2: 151 * 23/60 = 57.883333 kWh
-      
+
       Base fee (calendar-accurate months):
         Period 1: 5.00 * (22/31 + 15/29) = 6.1346...
         Period 2: 15.00 * (14/29 + 9/31) = 11.5962...
         Total base_fee_total (rounded): 17.7308... -> 17.73
-      
+
       Energy cost:
         Period 1: 93.116667 * 0.30000 = 27.935000
         Period 2: 57.883333 * 0.40000 = 23.153333
         Total energy = 51.088333
-      
+
       total_cost = 17.7308... + 51.088333 = 68.819133 -> 68.82 (ROUND_HALF_UP)
     """
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-01-10")
     _create_reading(client, meter_id, "1150.500", "2024-03-10")
-    
+
     # Period 1: Jan 1 to Feb 15
     _create_tariff(
         client,
@@ -488,39 +488,39 @@ def test_calculate_costs_three_periods(client):
 
     Range: 2024-01-10 to 2024-05-10 (121 days)
     Readings: 1000.000 (2024-01-10), 1300.000 (2024-05-10) -> consumption = 300.000 kWh
-    
+
     Period 1: 2024-01-01 to 2024-02-29 (51 days overlap: Jan 10-31 = 22, Feb 1-29 = 29)
       price_per_unit = 0.30000, base_fee_monthly = 10.00
     Period 2: 2024-03-01 to 2024-03-31 (31 days overlap)
       price_per_unit = 0.35000, base_fee_monthly = 12.00
     Period 3: 2024-04-01 to 2024-12-31 (39 days overlap: Apr 1-30 = 30, May 1-9 = 9)
       price_per_unit = 0.40000, base_fee_monthly = 15.00
-    
+
     Calculation:
       Total days in range = 121
       Consumption allocation:
         Period 1: 300.000 * 51/121 = 126.4463... kWh
         Period 2: 300.000 * 31/121 = 76.8595... kWh
         Period 3: 300.000 * 39/121 = 96.6942... kWh
-      
+
       Base fee (calendar-accurate months):
         Period 1: 10.00 * (22/31 + 1) = 17.0968...
         Period 2: 12.00 * 1 = 12.0000
         Period 3: 15.00 * (1 + 9/31) = 19.3548...
         Total base_fee_total: 48.4516... -> 48.45
-      
+
       Energy cost:
         Period 1: 126.4463 * 0.30000 = 37.9339
         Period 2: 76.8595 * 0.35000 = 26.9008
         Period 3: 96.6942 * 0.40000 = 38.6777
         Total energy = 103.5124
-      
+
       total_cost = 48.4516 + 103.5124 = 151.9640 -> 151.96 (ROUND_HALF_UP)
     """
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-01-10")
     _create_reading(client, meter_id, "1300.000", "2024-05-10")
-    
+
     # Period 1: Jan 1 to Feb 29 (leap year)
     _create_tariff(
         client,
@@ -564,35 +564,35 @@ def test_calculate_costs_period_boundary_at_from(client):
 
     Range: 2024-02-01 to 2024-03-10 (38 days)
     Readings: 1000.000 (2024-02-01), 1100.000 (2024-03-10) -> consumption = 100.000 kWh
-    
+
     Period 1: 2024-01-01 to 2024-01-31 (0 days overlap - from is exactly at start of period 2)
     Period 2: 2024-02-01 to 2024-02-29 (29 days overlap)
       price_per_unit = 0.30000, base_fee_monthly = 10.00
     Period 3: 2024-03-01 to 2024-12-31 (9 days overlap)
       price_per_unit = 0.40000, base_fee_monthly = 12.00
-    
+
     Calculation:
       Total days in range = 38
       Consumption allocation:
         Period 2: 100.000 * 29/38 = 76.3158... kWh
         Period 3: 100.000 * 9/38 = 23.6842... kWh
-      
+
       Base fee (calendar-accurate months):
         Period 2: 10.00 * 1 (full Feb) = 10.0000
         Period 3: 12.00 * 9/31 = 3.4839
         Total base_fee_total = 13.4839 -> 13.48
-      
+
       Energy cost:
         Period 2: 76.3158 * 0.30000 = 22.8947
         Period 3: 23.6842 * 0.40000 = 9.4737
         Total energy = 32.3684
-      
+
       total_cost = 13.4839 + 32.3684 = 45.8523 -> 45.85 (ROUND_HALF_UP)
     """
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-02-01")
     _create_reading(client, meter_id, "1100.000", "2024-03-10")
-    
+
     # Period 1: Jan 1 to Jan 31 (doesn't overlap with range)
     _create_tariff(
         client,
@@ -626,7 +626,9 @@ def test_calculate_costs_period_boundary_at_from(client):
     assert response.status_code == 200
     data = response.json()
     assert Decimal(data["consumption"]) == Decimal("100.000")
-    assert Decimal(data["price_per_unit"]) == Decimal("0.30000")  # First overlapping period's price
+    assert Decimal(data["price_per_unit"]) == Decimal(
+        "0.30000"
+    )  # First overlapping period's price
     assert Decimal(data["base_fee_total"]) == Decimal("13.48")
     assert Decimal(data["total_cost"]) == Decimal("45.85")
 
@@ -636,11 +638,11 @@ def test_calculate_costs_period_boundary_at_to(client):
 
     Range: 2024-01-10 to 2024-02-29 (50 days)
     Readings: 1000.000 (2024-01-10), 1100.000 (2024-02-29) -> consumption = 100.000 kWh
-    
+
     Period 1: 2024-01-01 to 2024-02-29 (50 days overlap)
       price_per_unit = 0.30000, base_fee_monthly = 10.00
     Period 2: 2024-03-01 to 2024-12-31 (0 days overlap - to is exactly at end of period 1)
-    
+
     Calculation:
       Total days in range = 50
       Only Period 1 overlaps
@@ -651,7 +653,7 @@ def test_calculate_costs_period_boundary_at_to(client):
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-01-10")
     _create_reading(client, meter_id, "1100.000", "2024-02-29")
-    
+
     # Period 1: Jan 1 to Feb 29
     _create_tariff(
         client,
@@ -687,12 +689,12 @@ def test_calculate_costs_open_ended_period(client):
     Range: 2024-01-10 to 2024-03-10 (60 days)
     Readings: 1000.000 (2024-01-10), 1150.500 (2024-03-10)
     -> consumption = 150.500 -> billed 151 kWh
-    
+
     Period 1: 2024-01-01 to 2024-02-15 (37 days overlap: Jan 10-31 = 22, Feb 1-15 = 15)
       price_per_unit = 0.30000, base_fee_monthly = 10.00
     Period 2: 2024-02-16 to NULL (open-ended, 23 days overlap: Feb 16-29 = 14, Mar 1-10 = 9)
       price_per_unit = 0.40000, base_fee_monthly = 15.00
-    
+
     Base fee (calendar-accurate months):
       Period 1: 10.00 * (22/31 + 15/29) = 12.2692...
       Period 2: 15.00 * (14/29 + 9/31) = 11.5962...
@@ -701,7 +703,7 @@ def test_calculate_costs_open_ended_period(client):
     meter_id = _create_meter(client)
     _create_reading(client, meter_id, "1000.000", "2024-01-10")
     _create_reading(client, meter_id, "1150.500", "2024-03-10")
-    
+
     # Period 1: Jan 1 to Feb 15
     _create_tariff(
         client,

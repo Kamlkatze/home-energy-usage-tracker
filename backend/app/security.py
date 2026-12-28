@@ -68,7 +68,9 @@ def validate_password_strength(password: str, mfa_enabled: bool) -> None:
         raise PasswordStrengthError(
             f"Passwort darf maximal {PASSWORD_MAX_LENGTH} Zeichen lang sein."
         )
-    minimum = PASSWORD_MIN_LENGTH_WITH_MFA if mfa_enabled else PASSWORD_MIN_LENGTH_WITHOUT_MFA
+    minimum = (
+        PASSWORD_MIN_LENGTH_WITH_MFA if mfa_enabled else PASSWORD_MIN_LENGTH_WITHOUT_MFA
+    )
     if len(password) < minimum:
         raise PasswordStrengthError(
             f"Passwort muss mindestens {minimum} Zeichen lang sein."

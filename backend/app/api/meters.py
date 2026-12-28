@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import exists as sa_exists
 from sqlalchemy.orm import Session
@@ -28,7 +27,9 @@ def _validate_replaces_meter(
             status_code=422,
             detail="Ein Zähler kann nicht sich selbst als Vorgänger referenzieren.",
         )
-    predecessor = db.query(models.Meter).filter(models.Meter.id == replaces_meter_id).first()
+    predecessor = (
+        db.query(models.Meter).filter(models.Meter.id == replaces_meter_id).first()
+    )
     if predecessor is None:
         raise HTTPException(
             status_code=422,
@@ -87,7 +88,9 @@ def read_current_meters(
     )
     meters = (
         db.query(models.Meter)
-        .outerjoin(referenced_ids, models.Meter.id == referenced_ids.c.replaces_meter_id)
+        .outerjoin(
+            referenced_ids, models.Meter.id == referenced_ids.c.replaces_meter_id
+        )
         .filter(referenced_ids.c.replaces_meter_id.is_(None))
         .order_by(models.Meter.id.asc())
         .all()

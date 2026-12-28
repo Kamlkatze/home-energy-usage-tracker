@@ -1,4 +1,5 @@
 """Tests for the /api/auth endpoints (login, logout, me, change-password)."""
+
 from datetime import UTC, datetime, timedelta
 
 import pyotp
@@ -30,8 +31,12 @@ def create_user(
     return user
 
 
-def login(client: TestClient, username: str = "alice", password: str = TEST_PASSWORD, **extra):
-    return client.post("/api/auth/login", json={"username": username, "password": password, **extra})
+def login(
+    client: TestClient, username: str = "alice", password: str = TEST_PASSWORD, **extra
+):
+    return client.post(
+        "/api/auth/login", json={"username": username, "password": password, **extra}
+    )
 
 
 def test_login_success_sets_http_only_cookie(db_session, client):
@@ -73,7 +78,9 @@ def test_login_wrong_password_generic_error(db_session, client):
 def test_login_unknown_user_same_generic_error(db_session, client):
     create_user(db_session)
     known = login(client, password="wrong password entirely")
-    unknown = login(client, username="does-not-exist", password="wrong password entirely")
+    unknown = login(
+        client, username="does-not-exist", password="wrong password entirely"
+    )
     assert unknown.status_code == 401
     # Identical generic message for existing and non-existing users
     assert unknown.json()["detail"] == known.json()["detail"]
@@ -132,7 +139,10 @@ def test_successful_login_resets_lockout_counter(db_session, client):
     user = create_user(db_session)
     login(client, password="wrong password entirely")
     db_session.expire_all()
-    assert db_session.query(User).filter_by(username="alice").first().failed_login_count == 1
+    assert (
+        db_session.query(User).filter_by(username="alice").first().failed_login_count
+        == 1
+    )
     # Unlock manually (the 2-second initial lockout may have expired already)
     user.locked_until = None
     db_session.commit()
@@ -182,7 +192,10 @@ def test_change_password_requires_correct_current_password(db_session, client):
     login(client)
     response = client.post(
         "/api/auth/change-password",
-        json={"current_password": "wrong current", "new_password": "new longer password here"},
+        json={
+            "current_password": "wrong current",
+            "new_password": "new longer password here",
+        },
     )
     assert response.status_code == 401
     assert "Aktuelles Passwort" in response.json()["detail"]

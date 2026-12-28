@@ -88,7 +88,9 @@ def _verify_totp(user: User, code: str | None) -> bool:
 
 
 @public_router.post("/login")
-def login(body: LoginRequest, response: Response, db: Session = Depends(get_db)) -> UserResponse:
+def login(
+    body: LoginRequest, response: Response, db: Session = Depends(get_db)
+) -> UserResponse:
     """Authenticate with username/password (plus TOTP code if enabled).
 
     Sets an HttpOnly session cookie. All credential failures use a
@@ -98,7 +100,9 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
     now = datetime.now(UTC)
     if user is None:
         dummy_verify_password()
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS
+        )
 
     if user.locked_until is not None and user.locked_until > now:
         # Any attempt while locked (even with the correct password)
@@ -115,7 +119,9 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
 
     if not verify_password(user.password_hash, body.password):
         _register_failed_login(db, user)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS
+        )
 
     if not _verify_totp(user, body.totp_code):
         _register_failed_login(db, user)
@@ -124,7 +130,10 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
             # The frontend shows the TOTP input field in this case.
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail={"message": "Zwei-Faktor-Code erforderlich.", "totp_required": True},
+                detail={
+                    "message": "Zwei-Faktor-Code erforderlich.",
+                    "totp_required": True,
+                },
             )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -132,7 +141,9 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
         )
 
     if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS
+        )
 
     _register_successful_login(db, user)
     token = generate_session_token()
@@ -206,7 +217,9 @@ def change_password(
     try:
         validate_password_strength(body.new_password, mfa_enabled=user.totp_enabled)
     except PasswordStrengthError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
 
     user.password_hash = hash_password(body.new_password)
     if body.logout_other_sessions:
@@ -274,7 +287,9 @@ def totp_enable(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Zwei-Faktor-Einrichtung wurde noch nicht gestartet.",
         )
-    if not pyotp.TOTP(user.totp_secret).verify(body.code, valid_window=TOTP_VALID_WINDOWS):
+    if not pyotp.TOTP(user.totp_secret).verify(
+        body.code, valid_window=TOTP_VALID_WINDOWS
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Ungültiger Zwei-Faktor-Code.",
@@ -306,7 +321,9 @@ def totp_disable(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Aktuelles Passwort ist falsch.",
         )
-    if not pyotp.TOTP(user.totp_secret or "").verify(body.code, valid_window=TOTP_VALID_WINDOWS):
+    if not pyotp.TOTP(user.totp_secret or "").verify(
+        body.code, valid_window=TOTP_VALID_WINDOWS
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Ungültiger Zwei-Faktor-Code.",
