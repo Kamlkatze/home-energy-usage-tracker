@@ -1,6 +1,6 @@
 # Qualitäts- und Cleanup-Plan
 
-**Status:** Phase 1 umgesetzt und verifiziert; Phasen 2–6 offen
+**Status:** Phasen 1–2 umgesetzt und lokal verifiziert; Phasen 3–6 offen
 
 **Letzte Bestandsaufnahme:** 2026-12-28
 
@@ -116,31 +116,33 @@ Die Root-`README.md` enthält außerdem noch den widersprüchlichen Eintrag **�
 
 **Vorschlag Branch:** `chore/frontend-lint-cleanup`
 
-- [ ] Request-DTOs in `frontend/src/types/index.ts` ergänzen:
+- [x] Request-DTOs in `frontend/src/types/index.ts` ergänzen:
   - `MeterCreateData`,
   - `ReadingCreateData` / `ReadingUpdateData`,
   - `TariffPeriodCreateData` / `TariffPeriodUpdateData`.
-- [ ] Decimal-Werte in diesen DTOs als Strings typisieren.
-- [ ] Zentrale, `unknown`-sichere API-Fehlerhelfer einführen, beispielsweise in `src/api/errors.ts`.
-- [ ] Nur String-Fehlerdetails direkt übernehmen; FastAPI-Validierungsarrays nicht ungeprüft in React rendern.
-- [ ] Bestehende deutsche Fallback-Texte und spezielle Statusbehandlung wie 404 beibehalten.
-- [ ] API-Payloads in `src/api/client.ts` mit den DTOs typisieren.
-- [ ] `catch`-Variablen auf `unknown` umstellen.
-- [ ] Recharts-Callbacks, Dot-Payloads, Tooltips und Legenden mit konkreten Typen versehen.
-- [ ] Dynamische `Record<string, any>`-Konstruktionen in `YearsOverview.tsx` durch enge Typen ersetzen.
-- [ ] Console-Logs in Formularen und `useFetch` entfernen, sofern Fehler bereits über UI-State, Ergebnislisten oder Alerts sichtbar sind.
-- [ ] Für `useMeterTypes` einen Fehlerstate exposen und in den Verbrauchern anzeigen, statt die einzige Diagnose still zu löschen.
-- [ ] `buttonVariants` aus `components/ui/button.tsx` nicht mehr exportieren; bei späterem externem Bedarf in ein separates Nicht-Komponentenmodul auslagern.
-- [ ] Bestehende Tests anpassen und neue Tests für die Fehlerhelfer ergänzen.
+- [x] Decimal-Werte in diesen DTOs als Strings typisieren.
+- [x] Zentrale, `unknown`-sichere API-Fehlerhelfer einführen, beispielsweise in `src/api/errors.ts`.
+- [x] Nur String-Fehlerdetails direkt übernehmen; FastAPI-Validierungsarrays nicht ungeprüft in React rendern.
+- [x] Bestehende deutsche Fallback-Texte und spezielle Statusbehandlung wie 404 beibehalten.
+- [x] API-Payloads in `src/api/client.ts` mit den DTOs typisieren.
+- [x] `catch`-Variablen auf `unknown` umstellen.
+- [x] Recharts-Callbacks, Dot-Payloads, Tooltips und Legenden mit konkreten Typen versehen.
+- [x] Dynamische `Record<string, any>`-Konstruktionen in `YearsOverview.tsx` durch enge Typen ersetzen.
+- [x] Console-Logs in Formularen und `useFetch` entfernen, sofern Fehler bereits über UI-State, Ergebnislisten oder Alerts sichtbar sind.
+- [x] Für `useMeterTypes` einen Fehlerstate exposen und in den Verbrauchern anzeigen, statt die einzige Diagnose still zu löschen.
+- [x] `buttonVariants` aus `components/ui/button.tsx` nicht mehr exportieren; bei späterem externem Bedarf in ein separates Nicht-Komponentenmodul auslagern.
+- [x] Bestehende Tests anpassen und neue Tests für die Fehlerhelfer ergänzen.
 
 **Bewusste fachliche Korrektur:** In `AddReading.tsx` soll der Zählerstand als Decimal-String statt mit `parseFloat()` als Number gesendet werden. Das entspricht den Projektregeln und vermeidet Präzisionsverlust; Tests müssen entsprechend Strings erwarten.
 
 **Abnahmekriterien:**
 
-- [ ] `npm run lint`: **0 Errors, 0 Warnings, Exitcode 0**.
-- [ ] `npm run test`: alle Tests grün.
-- [ ] `npm run build`: TypeScript und Vite erfolgreich.
-- [ ] Keine globalen Regelabschaltungen und keine Aufweichung von `--max-warnings 0`.
+- [x] `npm run lint`: **0 Errors, 0 Warnings, Exitcode 0**.
+- [x] `npm run test`: alle Tests grün.
+- [x] `npm run build`: TypeScript und Vite erfolgreich.
+- [x] Keine globalen Regelabschaltungen und keine Aufweichung von `--max-warnings 0`.
+
+**Ergebnis vom 2026-12-28:** `npm run lint` und `npx tsc --noEmit` sind ohne Befund; normal und mit Coverage bestehen jeweils **222/222 Tests in 34 Dateien**. Die Coverage beträgt **77,63 % Statements**, **58,71 % Branches**, **71,31 % Functions** und **79,15 % Lines**. TypeScript und Vite-Build sind erfolgreich; `npm audit` meldet **0 Schwachstellen**. Der Initial-Chunk bleibt mit **906,04 kB JS** beziehungsweise **259,57 kB gzip** über der Warnschwelle; diese bekannte Warnung ist weiterhin Phase 4 vorbehalten und wurde nicht durch eine angepasste Warnschwelle verdeckt. Der Produktionsstack wurde neu erstellt; Frontend-Asset, Deep Link, Backend-Health und API-Proxy wurden per Smoke-Test geprüft.
 
 ### Phase 3 – Backend-Typqualität und restliche Deprecations
 
