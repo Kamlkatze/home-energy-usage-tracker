@@ -1,6 +1,6 @@
 # Qualitäts- und Cleanup-Plan
 
-**Status:** Phasen 1–3 umgesetzt und lokal verifiziert; Phasen 4–6 offen
+**Status:** Phasen 1–4 umgesetzt und lokal verifiziert; Phasen 5–6 offen
 
 **Letzte Bestandsaufnahme:** 2026-12-28
 
@@ -175,24 +175,26 @@ Die Root-`README.md` enthält außerdem noch den widersprüchlichen Eintrag **�
 
 **Vorschlag Branch:** `chore/frontend-code-splitting`
 
-- [ ] Seiten in `App.tsx` über `React.lazy(() => import(...))` laden.
-- [ ] Zwei Suspense-Bereiche vorsehen: außen für Login und innen nur um den Seiteninhalt, damit Header, Navigation und Footer stehen bleiben.
-- [ ] Eine kleine deutsche, barrierearme Ladeanzeige mit `role="status"` ergänzen.
-- [ ] `RequireAuth` und `RequireAdmin` unverändert um die Lazy-Komponenten herum belassen.
-- [ ] Integrationstests für die echte `App.tsx`, Lazy-Routes, Deep Links und Admin-Guards hinzufügen.
-- [ ] Build-Chunks und Preload-Beziehungen kontrollieren.
-- [ ] Sicherstellen, dass Recharts nur von den vier Chart-Routen und `qrcode.react` nur vom Profil nachgeladen wird.
-- [ ] Für hashed Assets sinnvolles nginx-Caching und Revalidation von `index.html` prüfen.
-- [ ] Umgang mit veralteten Chunks nach Deployments vorsehen, beispielsweise über `vite:preloadError`.
-- [ ] Erst bei weiterhin zu großem gemeinsamem Recharts-Chunk Vite-8-`codeSplitting` gezielt nachjustieren.
+- [x] Seiten in `App.tsx` über `React.lazy(() => import(...))` laden.
+- [x] Zwei Suspense-Bereiche vorsehen: außen für Login und innen nur um den Seiteninhalt, damit Header, Navigation und Footer stehen bleiben.
+- [x] Eine kleine deutsche, barrierearme Ladeanzeige mit `role="status"` ergänzen.
+- [x] `RequireAuth` und `RequireAdmin` unverändert um die Lazy-Komponenten herum belassen.
+- [x] Integrationstests für die echte `App.tsx`, Lazy-Routes, Deep Links und Admin-Guards hinzufügen.
+- [x] Build-Chunks und Preload-Beziehungen kontrollieren.
+- [x] Sicherstellen, dass Recharts nur von den vier Chart-Routen und `qrcode.react` nur vom Profil nachgeladen wird.
+- [x] Für hashed Assets sinnvolles nginx-Caching und Revalidation von `index.html` prüfen.
+- [x] Umgang mit veralteten Chunks nach Deployments vorsehen, beispielsweise über `vite:preloadError`.
+- [x] Prüfen, ob der gemeinsame Recharts-Chunk weiterhin zu groß ist; bei **345,11 kB** ist keine Vite-8-`codeSplitting`-Anpassung erforderlich.
 
 **Abnahmekriterien:**
 
-- [ ] Deutlich kleinerer Initial-Chunk.
-- [ ] Keine neue Chunk-Warnung oder ein fachlich begründetes Budget.
-- [ ] Alle Routes, Deep Links, Auth- und Admin-Guards funktionieren.
-- [ ] Frontend-Tests, Lint und Produktionsbuild sind grün.
-- [ ] `chunkSizeWarningLimit` wurde nicht lediglich erhöht.
+- [x] Deutlich kleinerer Initial-Chunk.
+- [x] Keine neue Chunk-Warnung oder ein fachlich begründetes Budget.
+- [x] Alle Routes, Deep Links, Auth- und Admin-Guards funktionieren.
+- [x] Frontend-Tests, Lint und Produktionsbuild sind grün.
+- [x] `chunkSizeWarningLimit` wurde nicht lediglich erhöht.
+
+**Ergebnis vom 2026-12-28:** Alle **16 Seiten** werden über eigene Dynamic Entries geladen; `index.html` enthält keine eager `modulepreload`-Links für diese Routen. Der Initial-Chunk sank von **906,04 kB auf 365,78 kB**, gzip von **259,57 kB auf 119,45 kB**. Recharts liegt in einem gemeinsamen Chunk mit **345,11 kB** beziehungsweise **98,77 kB gzip** und wird laut Build-Manifest nur von `MeterDetail`, `YearsOverview`, `YearDetail` und `CustomRange` referenziert; `qrcode.react` ist ausschließlich im Profil-Chunk enthalten. Der Build endet ohne Chunk-Warnung, eine weitere Chunk-Konfiguration oder geänderte Warnschwelle war nicht nötig. Zwei Suspense-Bereiche und die deutsche Statusanzeige sind durch deterministische Tests abgesichert; `vite:preloadError` lädt nach einem Deployment höchstens einmal pro Tab-Session neu. nginx liefert HTML mit `no-cache` und ETag-Revalidation, vorhandene Hash-Assets mit einjährigem immutable Cache und fehlende Chunks ohne immutable Cache aus. Die **23 neuen Integrationstests** decken alle echten Lazy-Routen, Deep Links, Session- und Admin-Guards ab; insgesamt bestehen **245/245 Tests in 36 Dateien**, auch mit Coverage (**78,00 % Statements**, **58,82 % Branches**, **72,11 % Functions**, **79,38 % Lines**). Lint, TypeScript/Vite-Build und `npm audit` mit **0 Schwachstellen** sind grün. Backend weiterhin **337/337 Tests**, Ruff und Mypy sauber; die bekannten **75 Formatierungsdateien** bleiben Phase 5 vorbehalten. Der neu erstellte Produktionsstack bestand `nginx -t` sowie Smoke-Tests für Asset-Hashes, Lazy-Chunks, Deep Links, API-Proxy, Cache-Header und ETag-304.
 
 ### Phase 5 – Formatierung und Dokumentation separat bereinigen
 
