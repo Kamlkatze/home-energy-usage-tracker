@@ -217,6 +217,10 @@ Die Root-`README.md` enthielt außerdem den widersprüchlichen Eintrag **„No a
 
 **Ergebnis vom 2026-12-28:** Ruff formatierte genau **75 Dateien** im eigenen mechanischen Commit `8cea4ea`; ein AST-Vergleich bestätigte unveränderten ausführbaren Code, lediglich Formatierung und Docstring-Whitespace wurden geändert. Anschließend meldet `ruff format --check .` **84 Dateien als sauber**. Der Format-Check ist nun in den Agent-Anweisungen, Root-/Backend-README und `CONTRIBUTING.md` verbindlich verankert; die automatisierte CI-Durchsetzung bleibt Phase 6 vorbehalten. Die Dokumentation wurde auf die lockfilebasierten Frontend-Versionen (unter anderem React 19.3.1, Vite 8.4.6, TypeScript 6.0.3, React Router 7.18.5, Recharts 3.10.1, Tailwind 4.3.3 und Vitest 5.0.5), die tatsächlichen Node.js-Anforderungen, Session-Auth, native Entwicklung auf Port 3000 mit Vite-Proxy sowie `.env.example` angeglichen. Verifiziert sind **245/245 Frontend-Tests in 36 Dateien**, Coverage von **78,00 % Statements**, **58,82 % Branches**, **72,11 % Functions** und **79,38 % Lines**, ESLint mit **0 Errors/0 Warnings**, erfolgreicher Build und `npm audit` mit **0 Schwachstellen**. Backend: **337/337 Tests**, Ruff Check/Format und Mypy sauber. Formatierung, Frontend-Dokumentation, Workflow-Dokumentation und dieser Abschlussstand sind getrennt reviewbar.
 
+**Offener Zusatzbefund aus Phase 5 (separater Infrastructure-Change):**
+
+- [ ] Der Produktionsbuild meldet `one or more build args were not consumed: [VITE_API_URL]`: `docker-compose.yml` übergibt den Wert als Build-Arg, aber `frontend/Dockerfile` deklariert oder verwendet ihn nicht. Der wirkungslose Root-Wert wurde aus `.env.example` und der Compose-Dokumentation entfernt. In einem separaten Change den toten Arg entfernen oder bewusst implementieren; vorher die API-Basis-URL prüfen, damit die bereits mit `/api` beginnenden Endpunktpfade nicht doppelt präfigiert werden. Anschließend Build und Produktions-Smoke-Test wiederholen.
+
 ### Phase 6 – Dependencies und dauerhafte Qualitätskontrolle
 
 **Vorschlag Branches:** getrennt nach `chore/frontend-deps` und `chore/backend-deps`
