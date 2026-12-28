@@ -1078,6 +1078,9 @@ cd frontend && npm run test:watch
 
 **Note on ESLint Status:** The four strict rules from `eslint-plugin-react-hooks@7.1.1` that reported 18 errors after the September 2026 toolchain upgrade (`react-hooks/set-state-in-effect`, `react-hooks/immutability`, `react-hooks/refs`, `react-hooks/purity`) are **resolved** via the React 19 upgrade + `useFetch` migration (Sept 22, 2026): **0 errors, 38 warnings** (29 `no-explicit-any`, 8 `no-console`, 1 `react-refresh` – pre-existing, out of scope). `npm run lint` exits non-zero only because of the `--max-warnings 0` flag. Details: `frontend/README.md` section 11.
 
+Planned quality improvements and their acceptance criteria are tracked in
+[docs/quality-cleanup-plan.md](docs/quality-cleanup-plan.md).
+
 ## Project Structure
 
 ```
