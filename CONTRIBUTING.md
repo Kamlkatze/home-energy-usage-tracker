@@ -25,7 +25,7 @@ workflow we expect. For AI coding agents the same rules live in `AGENTS.md`
 | What        | Backend                                             | Frontend                  |
 |-------------|-----------------------------------------------------|---------------------------|
 | Tests       | `cd backend && uv run --extra dev pytest`           | `cd frontend && npm run test` |
-| Lint        | `cd backend && uv run --extra dev ruff check --fix && uv run --extra dev mypy app/models` | `cd frontend && npm run lint` |
+| Lint        | `cd backend && uv run --extra dev ruff check --fix && uv run --extra dev mypy app` | `cd frontend && npm run lint` |
 | Dev server  | via dev compose                                     | `cd frontend && npm run dev` (port 5173 native) |
 | Migrations  | `cd backend && uv run alembic revision --autogenerate -m "description"` | – |
 

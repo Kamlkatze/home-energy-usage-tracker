@@ -33,7 +33,7 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
   `src/test/smoke/` + 102 focused component tests in `src/test/*.test.tsx` (incl. the auth
   pages Login/Profile/AdminUsers) + 81 unit tests in `src/test/*.test.ts` for the API
   layer (client, authApi, advancePaymentsApi) and hooks)
-- Lint:    `cd backend && uv run --extra dev ruff check --fix && uv run --extra dev mypy app/models`
+- Lint:    `cd backend && uv run --extra dev ruff check --fix && uv run --extra dev mypy app`
 - FE lint: `cd frontend && npm run lint` (ESLint 9 flat config; exits 1 if any warning –
   target is **0 errors**, currently 38 known warnings)
 - Dev:     `docker compose -f docker-compose.dev.yml up`
@@ -43,7 +43,7 @@ Scope-specific rules live in nested files and apply **in addition** to this one:
 ## Workflow
 
 1. Run tests before claiming a task is done (if tests exist)
-2. Run lint/typecheck on the relevant files (models for mypy, whole backend for ruff)
+2. Run lint/typecheck on the relevant files (app/ for mypy, whole backend for ruff)
 3. `docker compose up -d --build` for full prod stack after changes that affect images
 4. For model changes only (app/ is mounted in prod), `docker compose restart backend` is sufficient
 5. After any model change (`app/models/`), regenerate the ERD:
