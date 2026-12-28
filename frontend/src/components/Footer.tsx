@@ -4,7 +4,7 @@ import { metaApi } from '../api/client';
 import { useFetch } from '../hooks/useFetch';
 
 const Footer: React.FC = () => {
-  const { data: meta } = useFetch(metaApi.getMeta, []);
+  const { data: meta, error } = useFetch(metaApi.getMeta, []);
 
   return (
     <footer className="border-t mt-8 py-6">
@@ -18,6 +18,11 @@ const Footer: React.FC = () => {
             Backup/Restore
           </Link>
         </p>
+        {error && (
+          <p role="alert" className="mt-2 text-destructive">
+            {error}
+          </p>
+        )}
         {meta && (
           <p className="mt-2 font-mono text-xs">
             v{meta.app_version} • Commit {meta.git_commit}

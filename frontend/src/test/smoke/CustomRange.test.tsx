@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../utils';
 import CustomRange from '../../pages/CustomRange';
 import { costsApi, electricityApi } from '../mocks/api';
+import type { MeterType } from '../../types';
 
 describe('CustomRange page', () => {
   it('renders without throwing and shows the filter form', async () => {
@@ -83,7 +84,7 @@ describe('CustomRange page', () => {
   });
 
   it('renders a hyphen for a feed-in meter without a pure Einspeisevergütung tariff, and an em dash for missing cost data', async () => {
-    const point = (id: number, label: string, meterType: string, cost: string | null) => ({
+    const point = (id: number, label: string, meterType: MeterType, cost: string | null) => ({
       meter_id: id,
       meter_label: label,
       meter_type: meterType,
@@ -93,6 +94,9 @@ describe('CustomRange page', () => {
         value: '100.000',
         consumption_since_previous: '20.000',
         cost_since_previous: cost,
+        base_fee_since_previous: null,
+        metering_fee_since_previous: null,
+        energy_cost_since_previous: null,
       }],
     });
     vi.mocked(costsApi.getConsumptionTimeseries).mockResolvedValue([
@@ -123,6 +127,12 @@ describe('CustomRange page', () => {
           start_date: '2025-01-10', start_value: '1000.000',
           end_date: '2025-03-10', end_value: '1250.500',
           consumption: '250.500',
+          garden_meter_label: null,
+          garden_start_date: null,
+          garden_start_value: null,
+          garden_end_date: null,
+          garden_end_value: null,
+          garden_consumption: null,
         }],
       },
       water: {
@@ -134,6 +144,12 @@ describe('CustomRange page', () => {
           start_date: '2025-01-10', start_value: '1000.000',
           end_date: '2025-03-10', end_value: '1150.500',
           consumption: '150.500',
+          garden_meter_label: null,
+          garden_start_date: null,
+          garden_start_value: null,
+          garden_end_date: null,
+          garden_end_value: null,
+          garden_consumption: null,
         }],
       },
       wastewater: {

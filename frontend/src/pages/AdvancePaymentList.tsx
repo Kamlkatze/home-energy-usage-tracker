@@ -10,9 +10,10 @@ import {
 import { Dialog } from '../components/ui/dialog';
 import { advancePaymentsApi } from '../api/advancePaymentsApi';
 import { metersApi } from '../api/client';
+import { getApiErrorDetail } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
 import { useColumnSort, sortRows } from '../hooks/useColumnSort';
-import { AdvancePayment, AdvancePaymentCategory, Meter } from '../types';
+import { AdvancePayment, AdvancePaymentCategory, AdvancePaymentUpdateData, Meter } from '../types';
 import { ADVANCE_PAYMENT_CATEGORY_LABELS, ADVANCE_PAYMENT_CATEGORIES, getMeterFieldsForCategory } from '../lib/advancePaymentFields';
 import { Loader2, Pencil } from 'lucide-react';
 import { SortableHeader } from '../components/SortableHeader';
@@ -138,25 +139,18 @@ const AdvancePaymentList: React.FC = () => {
     try {
       setEditSaving(true);
       setEditError(null);
-      const payload: Record<string, unknown> = {
+      const payload: AdvancePaymentUpdateData = {
         valid_from: editFormData.valid_from,
         monthly_amount: editFormData.monthly_amount,
+        valid_to: editFormData.valid_to || null,
+        comment: editFormData.comment || null,
       };
-      if (editFormData.valid_to) {
-        payload.valid_to = editFormData.valid_to;
-      } else {
-        payload.valid_to = null;
-      }
-
-      payload.comment = editFormData.comment || null;
 
       await advancePaymentsApi.update(editPayment.id, payload);
       setEditPayment(null);
       setReloadKey((k) => k + 1);
-    } catch (err) {
-      const detail = (err as { response?: { data?: { detail?: string } } })
-        ?.response?.data?.detail;
-      setEditError(detail || 'Fehler beim Speichern der Abschlagszahlung');
+    } catch (err: unknown) {
+      setEditError(getApiErrorDetail(err) ?? 'Fehler beim Speichern der Abschlagszahlung');
     } finally {
       setEditSaving(false);
     }

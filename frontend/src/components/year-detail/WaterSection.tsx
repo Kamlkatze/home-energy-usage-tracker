@@ -14,6 +14,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import type { DotItemDotProps } from 'recharts';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import ReadingEditDialog from './ReadingEditDialog';
 
@@ -30,6 +31,20 @@ interface CombinedChartPoint {
   gwProjected: number | undefined;
   isFwEnd: boolean;
   isGwEnd: boolean;
+}
+
+type ProjectionDotProps = Pick<DotItemDotProps, 'cx' | 'cy'> & {
+  payload: unknown;
+};
+
+function hasEndFlag(payload: unknown, flag: 'isFwEnd' | 'isGwEnd'): boolean {
+  if (typeof payload !== 'object' || payload === null) {
+    return false;
+  }
+  if (flag === 'isFwEnd') {
+    return 'isFwEnd' in payload && payload.isFwEnd === true;
+  }
+  return 'isGwEnd' in payload && payload.isGwEnd === true;
 }
 
 function makeCombinedChartData(
@@ -306,8 +321,8 @@ const coldConsActual = coldSection.projection?.actual_consumption_to_date ?? col
                         stroke={WATER_COLORS.fw}
                         strokeWidth={1.5}
                         strokeDasharray="5 5"
-                        dot={(props: any) =>
-                          props.payload.isFwEnd
+                        dot={(props: ProjectionDotProps) =>
+                          hasEndFlag(props.payload, 'isFwEnd')
                             ? <circle cx={props.cx} cy={props.cy} r={3} fill={WATER_COLORS.fw} />
                             : <></>
                         }
@@ -336,8 +351,8 @@ const coldConsActual = coldSection.projection?.actual_consumption_to_date ?? col
                         stroke={WATER_COLORS.gw}
                         strokeWidth={1.5}
                         strokeDasharray="5 5"
-                        dot={(props: any) =>
-                          props.payload.isGwEnd
+                        dot={(props: ProjectionDotProps) =>
+                          hasEndFlag(props.payload, 'isGwEnd')
                             ? <circle cx={props.cx} cy={props.cy} r={3} fill={WATER_COLORS.gw} />
                             : <></>
                         }

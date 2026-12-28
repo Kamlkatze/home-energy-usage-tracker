@@ -12,7 +12,7 @@ import { ArrowLeft } from 'lucide-react';
 
 const MeterDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const meterTypes = useMeterTypes();
+  const { meterTypes, error: meterTypesError } = useMeterTypes();
 
   const {
     data,
@@ -43,7 +43,14 @@ const MeterDetail: React.FC = () => {
   }));
 
   if (loading) {
-    return <div className="p-8 text-center">Lade Zählerdetails...</div>;
+    return (
+      <div className="p-8 text-center">
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
+        <div>Lade Zählerdetails...</div>
+      </div>
+    );
   }
 
   if (error || !meter) {
@@ -55,6 +62,9 @@ const MeterDetail: React.FC = () => {
             Zurück zu den Zählern
           </Button>
         </Link>
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
         <Card>
           <CardContent className="p-8 text-center text-destructive">
             {error || 'Zähler nicht gefunden'}
@@ -66,6 +76,9 @@ const MeterDetail: React.FC = () => {
 
   return (
     <div className="p-6 space-y-6">
+      {meterTypesError && (
+        <p role="alert" className="text-sm text-destructive">{meterTypesError}</p>
+      )}
       <div className="flex items-center gap-4">
         <Link to="/meters">
           <Button variant="outline" className="gap-2">

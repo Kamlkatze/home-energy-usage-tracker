@@ -5,8 +5,9 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectItem } from './ui/select';
 import { metersApi } from '../api/client';
+import { getApiErrorDetail } from '../api/errors';
 import { meterTypeLabel, useMeterTypes } from '../hooks/useMeterTypes';
-import { Meter } from '../types';
+import { Meter, MeterUpdateData } from '../types';
 import { Loader2 } from 'lucide-react';
 
 interface EditMeterModalProps {
@@ -27,7 +28,7 @@ interface EditMeterFormProps {
 // every selected meter. The form state is therefore initialized from the
 // props instead of being synced via setState in an effect.
 const EditMeterForm: React.FC<EditMeterFormProps> = ({ meter, allMeters, onClose, onSaved }) => {
-  const meterTypes = useMeterTypes();
+  const { meterTypes, error: meterTypesError } = useMeterTypes();
   const [label, setLabel] = useState(meter.label);
   const [meterNumber, setMeterNumber] = useState(meter.meter_number ?? '');
   const [replacesMeterId, setReplacesMeterId] = useState(meter.replaces_meter_id?.toString() ?? '');
@@ -59,7 +60,7 @@ const EditMeterForm: React.FC<EditMeterFormProps> = ({ meter, allMeters, onClose
       setSaving(true);
       setError(null);
 
-      const payload: Record<string, unknown> = {
+      const payload: MeterUpdateData = {
         label: label.trim(),
         meter_number: meterNumber.trim() || null,
       };
@@ -72,12 +73,10 @@ const EditMeterForm: React.FC<EditMeterFormProps> = ({ meter, allMeters, onClose
 
       await metersApi.update(meter.id, payload);
       onSaved();
-    } catch (err: any) {
-      if (err?.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else {
-        setError('Fehler beim Speichern des Zählers. Bitte erneut versuchen.');
-      }
+    } catch (err: unknown) {
+      setError(
+        getApiErrorDetail(err) ?? 'Fehler beim Speichern des Zählers. Bitte erneut versuchen.'
+      );
     } finally {
       setSaving(false);
     }
@@ -86,6 +85,10 @@ const EditMeterForm: React.FC<EditMeterFormProps> = ({ meter, allMeters, onClose
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <h2 className="text-lg font-semibold">Zähler bearbeiten</h2>
+
+      {meterTypesError && (
+        <p role="alert" className="text-sm text-destructive">{meterTypesError}</p>
+      )}
 
       {error && (
         <div className="text-sm text-destructive bg-destructive/10 p-3 rounded">

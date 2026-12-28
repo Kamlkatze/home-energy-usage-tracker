@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { costsApi } from '../api/client';
+import { getApiErrorMessage } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
 import { YearsOverviewItem } from '../types';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -10,6 +11,24 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend,
 } from 'recharts';
+import type { LegendPayload, TooltipPayloadEntry } from 'recharts';
+
+interface TableDataRow {
+  year: number;
+  [meterKey: `meter_${number}`]: string | null;
+}
+
+interface ChartDataRow {
+  year: string;
+  [meterLabel: string]: string | number | null;
+}
+
+interface ChartTooltipProps {
+  active?: boolean;
+  payload?: ReadonlyArray<TooltipPayloadEntry<number | string>>;
+  label?: string | number;
+  items: YearsOverviewItem[];
+}
 
 const COLORS = [
   '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
@@ -19,7 +38,7 @@ const COLORS = [
 const ELECTRIC_TYPES = ['electricity_import', 'electricity_export', 'electricity_production'];
 const WATER_TYPES = ['water_cold', 'water_garden'];
 
-const ChartTooltip: React.FC<{ active?: boolean; payload?: any[], label?: any; items: YearsOverviewItem[] }> = ({ active, payload, label, items }) => {
+const ChartTooltip: React.FC<ChartTooltipProps> = ({ active, payload, label, items }) => {
   if (!active || !payload || payload.length === 0) return null;
   return (
     <div style={{
@@ -31,7 +50,7 @@ const ChartTooltip: React.FC<{ active?: boolean; payload?: any[], label?: any; i
       fontSize: '12px',
     }}>
       <p style={{ marginBottom: 4, fontWeight: 600 }}>Jahr: {label}</p>
-      {payload.map((p: any, idx: number) => {
+      {payload.map((p, idx) => {
         const unit = items.find(i => i.meter_label === p.name)?.unit || '';
         const value = typeof p.value === 'number'
           ? (unit === 'kWh' ? `${Math.round(p.value)} ${unit}` : `${p.value.toFixed(1)} ${unit}`)
@@ -49,7 +68,7 @@ const ChartTooltip: React.FC<{ active?: boolean; payload?: any[], label?: any; i
 interface ChartCardProps {
   title: string;
   items: YearsOverviewItem[];
-  chartData: Record<string, any>[];
+  chartData: ChartDataRow[];
 }
 
 const ChartCard: React.FC<ChartCardProps> = ({ title, items, chartData }) => {
@@ -79,7 +98,7 @@ const ChartCard: React.FC<ChartCardProps> = ({ title, items, chartData }) => {
               <Legend
                 content={({ payload }) => (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', padding: '8px 0' }}>
-                    {payload?.map((entry: any, idx: number) => {
+                    {payload?.map((entry: LegendPayload, idx: number) => {
                       const item = items.find(i => i.meter_label === entry.value);
                       const unit = item?.unit || '';
                       return (
@@ -121,10 +140,8 @@ const YearsOverview: React.FC = () => {
   } = useFetch<YearsOverviewItem[]>(async () => {
     try {
       return await costsApi.getYearsOverview();
-    } catch (err: any) {
-      throw new Error(
-        err?.response?.data?.detail || err?.message || 'Fehler beim Laden der Jahresübersicht.'
-      );
+    } catch (err: unknown) {
+      throw new Error(getApiErrorMessage(err, 'Fehler beim Laden der Jahresübersicht.'));
     }
   }, []);
 
@@ -135,7 +152,7 @@ const YearsOverview: React.FC = () => {
   );
 
   const tableData = allYears.map((year) => {
-    const row: Record<string, any> = { year };
+    const row: TableDataRow = { year };
     items.forEach((item) => {
       const entry = item.years.find((y) => y.year === year);
       row[`meter_${item.meter_id}`] = entry?.consumption ?? null;
@@ -143,9 +160,9 @@ const YearsOverview: React.FC = () => {
     return row;
   });
 
-  const buildChartData = (meterItems: YearsOverviewItem[]) =>
+  const buildChartData = (meterItems: YearsOverviewItem[]): ChartDataRow[] =>
     allYears.map((year) => {
-      const row: Record<string, any> = { year: String(year) };
+      const row: ChartDataRow = { year: String(year) };
       meterItems.forEach((item) => {
         const entry = item.years.find((y) => y.year === year);
         row[item.meter_label] = entry?.consumption ? parseFloat(entry.consumption) : null;

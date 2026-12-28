@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Reading } from '../../types';
+import { Reading, ReadingUpdateData } from '../../types';
 import { readingsApi } from '../../api/client';
+import { getApiErrorDetail } from '../../api/errors';
 import { Dialog } from '../ui/dialog';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -44,7 +45,7 @@ const ReadingEditForm: React.FC<ReadingEditFormProps> = ({ reading, unit, onClos
     try {
       setSaving(true);
       setError(null);
-      const payload: Record<string, unknown> = {
+      const payload: ReadingUpdateData = {
         reading_date: date,
         value: value,
       };
@@ -53,12 +54,10 @@ const ReadingEditForm: React.FC<ReadingEditFormProps> = ({ reading, unit, onClos
       }
       await readingsApi.update(reading.id, payload);
       onSaved();
-    } catch (err: any) {
-      if (err?.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else {
-        setError('Fehler beim Speichern des Zählerstands. Bitte erneut versuchen.');
-      }
+    } catch (err: unknown) {
+      setError(
+        getApiErrorDetail(err) ?? 'Fehler beim Speichern des Zählerstands. Bitte erneut versuchen.'
+      );
     } finally {
       setSaving(false);
     }
@@ -70,12 +69,10 @@ const ReadingEditForm: React.FC<ReadingEditFormProps> = ({ reading, unit, onClos
       setError(null);
       await readingsApi.delete(reading.id);
       onSaved();
-    } catch (err: any) {
-      if (err?.response?.data?.detail) {
-        setError(err.response.data.detail);
-      } else {
-        setError('Fehler beim Löschen des Zählerstands. Bitte erneut versuchen.');
-      }
+    } catch (err: unknown) {
+      setError(
+        getApiErrorDetail(err) ?? 'Fehler beim Löschen des Zählerstands. Bitte erneut versuchen.'
+      );
       setDeleting(false);
     }
   };

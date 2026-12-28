@@ -71,7 +71,7 @@ describe('AddReading (Zählerstände eintragen)', () => {
 
     fireEvent.change(
       container.querySelector<HTMLInputElement>('#value-1')!,
-      { target: { value: '1234.5' } },
+      { target: { value: '1234.567' } },
     );
     fireEvent.change(screen.getByLabelText('Datum *'), {
       target: { value: '2025-03-15' },
@@ -83,7 +83,7 @@ describe('AddReading (Zählerstände eintragen)', () => {
     expect(readingsApi.create).toHaveBeenCalledTimes(1);
     expect(readingsApi.create).toHaveBeenCalledWith({
       meter_id: 1,
-      value: 1234.5,
+      value: '1234.567',
       reading_date: '2025-03-15',
       note: null,
     });
@@ -116,10 +116,10 @@ describe('AddReading (Zählerstände eintragen)', () => {
       expect(readingsApi.create).toHaveBeenCalledTimes(2),
     );
     expect(readingsApi.create).toHaveBeenCalledWith(
-      expect.objectContaining({ meter_id: 1, value: 10, note: 'Abgelesen am Morgen' }),
+      expect.objectContaining({ meter_id: 1, value: '10', note: 'Abgelesen am Morgen' }),
     );
     expect(readingsApi.create).toHaveBeenCalledWith(
-      expect.objectContaining({ meter_id: 2, value: 20, note: null }),
+      expect.objectContaining({ meter_id: 2, value: '20', note: null }),
     );
   });
 
@@ -142,6 +142,34 @@ describe('AddReading (Zählerstände eintragen)', () => {
       { target: { value: '' } },
     );
     expect(submit).toBeDisabled();
+  });
+
+  it('shows string API details when loading meters fails', async () => {
+    vi.mocked(metersApi.getAll).mockRejectedValue({
+      response: { data: { detail: 'Zähler konnten nicht geladen werden' } },
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByText('Zähler konnten nicht geladen werden'),
+    ).toBeInTheDocument();
+  });
+
+  it('uses the German fallback for meter-loading validation errors', async () => {
+    vi.mocked(metersApi.getAll).mockRejectedValue({
+      response: {
+        status: 422,
+        data: { detail: [{ loc: ['query', 'meter_id'], msg: 'Invalid' }] },
+      },
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByText('Fehler beim Laden der Zähler'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Invalid/)).not.toBeInTheDocument();
   });
 
   it('shows the backend error message when creating a reading fails', async () => {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Zap, Droplets, Flame, Loader2, type LucideIcon } from 'lucide-react';
 import { costsApi, electricityApi } from '../api/client';
+import { getApiErrorMessage } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
 import { ConsumptionTimeseriesItem, FeedInCompensation, CategorySummary, CategorySummaryCategory, MeterType } from '../types';
 import { Button } from '../components/ui/button';
@@ -78,11 +79,6 @@ function addMonths(date: Date, months: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + months, date.getDate());
 }
 
-function getErrorMessage(err: unknown, fallback: string): string {
-  const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-  return detail || (err instanceof Error ? err.message : fallback);
-}
-
 function formatDate(isoDate: string): string {
   return new Date(`${isoDate}T00:00:00`).toLocaleDateString();
 }
@@ -112,7 +108,7 @@ const CustomRange: React.FC = () => {
       );
       return results.flat();
     } catch (err: unknown) {
-      throw new Error(getErrorMessage(err, 'Fehler beim Laden der Zeitreihen.'));
+      throw new Error(getApiErrorMessage(err, 'Fehler beim Laden der Zeitreihen.'));
     }
   }, [appliedRange.from, appliedRange.to, filters.electricity, filters.water, filters.gas]);
 
@@ -133,7 +129,7 @@ const CustomRange: React.FC = () => {
           appliedRange.to,
         );
       } catch (err: unknown) {
-        throw new Error(getErrorMessage(err, 'Fehler beim Laden der EEG-Einspeisevergütung.'));
+        throw new Error(getApiErrorMessage(err, 'Fehler beim Laden der EEG-Einspeisevergütung.'));
       }
     },
     [appliedRange.from, appliedRange.to, filters.electricity, data]
@@ -146,7 +142,7 @@ const CustomRange: React.FC = () => {
       try {
         return await costsApi.getCategorySummary(appliedRange.from, appliedRange.to);
       } catch (err: unknown) {
-        throw new Error(getErrorMessage(err, 'Fehler beim Laden der Kostenübersicht.'));
+        throw new Error(getApiErrorMessage(err, 'Fehler beim Laden der Kostenübersicht.'));
       }
     },
     [appliedRange.from, appliedRange.to],

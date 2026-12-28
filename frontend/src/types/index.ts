@@ -50,6 +50,13 @@ export interface MeterTypeInfo {
   unit: string;
 }
 
+export interface MeterCreateData {
+  meter_type: MeterType;
+  label: string;
+  meter_number?: string | null;
+  replaces_meter_id?: number | null;
+}
+
 export interface MeterUpdateData {
   meter_type?: MeterType;
   label?: string;
@@ -68,6 +75,19 @@ export interface Meter {
   replaces_meter_id: number | null;
 }
 
+export interface ReadingCreateData {
+  meter_id: number;
+  value: string;
+  reading_date: string;
+  note?: string | null;
+}
+
+export interface ReadingUpdateData {
+  value?: string;
+  reading_date?: string;
+  note?: string | null;
+}
+
 export interface Reading {
   id: number;
   meter_id: number;
@@ -75,6 +95,37 @@ export interface Reading {
   reading_date: string;
   note: string | null;
   created_at: string;
+}
+
+export interface TariffPeriodCreateData {
+  meter_id: number;
+  tariff_kind?: TariffKind;
+  valid_from: string;
+  valid_to?: string | null;
+  price_per_unit: string;
+  base_fee_monthly?: string | null;
+  metering_fee_monthly?: string | null;
+  gas_z_zahl?: string | null;
+  gas_brennwert?: string | null;
+  eeg_tier1_rate?: string | null;
+  eeg_tier2_rate?: string | null;
+  metering_point_fee_yearly?: string | null;
+  comment?: string | null;
+}
+
+export interface TariffPeriodUpdateData {
+  tariff_kind?: TariffKind;
+  valid_from?: string;
+  valid_to?: string | null;
+  price_per_unit?: string;
+  base_fee_monthly?: string | null;
+  metering_fee_monthly?: string | null;
+  gas_z_zahl?: string | null;
+  gas_brennwert?: string | null;
+  eeg_tier1_rate?: string | null;
+  eeg_tier2_rate?: string | null;
+  metering_point_fee_yearly?: string | null;
+  comment?: string | null;
 }
 
 export interface TariffPeriod {
@@ -124,9 +175,9 @@ export interface ConsumptionTimeseriesPoint {
   value: string;
   consumption_since_previous: string | null;
   cost_since_previous: string | null;
-  base_fee_since_previous?: string | null;
-  metering_fee_since_previous?: string | null;
-  energy_cost_since_previous?: string | null;
+  base_fee_since_previous: string | null;
+  metering_fee_since_previous: string | null;
+  energy_cost_since_previous: string | null;
 }
 
 export interface ConsumptionTimeseriesItem {
@@ -145,12 +196,12 @@ export interface CategorySummaryReading {
   end_date: string;
   end_value: string;
   consumption: string;
-  garden_meter_label?: string | null;
-  garden_start_date?: string | null;
-  garden_start_value?: string | null;
-  garden_end_date?: string | null;
-  garden_end_value?: string | null;
-  garden_consumption?: string | null;
+  garden_meter_label: string | null;
+  garden_start_date: string | null;
+  garden_start_value: string | null;
+  garden_end_date: string | null;
+  garden_end_value: string | null;
+  garden_consumption: string | null;
 }
 
 export interface CategorySummaryCategory {
@@ -220,6 +271,59 @@ export interface FeedInCompensationProjection {
 
 export type AdvancePaymentCategory = 'gas' | 'cold_water' | 'wastewater' | 'power_import';
 
+interface AdvancePaymentCreateBase {
+  valid_from: string;
+  valid_to?: string | null;
+  monthly_amount: string;
+  comment?: string | null;
+}
+
+export type AdvancePaymentCreateData = AdvancePaymentCreateBase &
+  (
+    | {
+        category: 'wastewater';
+        meter_id?: null;
+        water_cold_meter_id: number;
+        water_garden_meter_id?: number | null;
+      }
+    | {
+        category: Exclude<AdvancePaymentCategory, 'wastewater'>;
+        meter_id: number;
+        water_cold_meter_id?: null;
+        water_garden_meter_id?: null;
+      }
+  );
+
+interface AdvancePaymentUpdateBase {
+  valid_from?: string;
+  valid_to?: string | null;
+  monthly_amount?: string;
+  comment?: string | null;
+}
+
+export type AdvancePaymentUpdateData = AdvancePaymentUpdateBase &
+  (
+    | {
+        // Cross-field validation depends on the stored payment without a category.
+        category?: undefined;
+        meter_id?: number | null;
+        water_cold_meter_id?: number | null;
+        water_garden_meter_id?: number | null;
+      }
+    | {
+        category: 'wastewater';
+        meter_id?: null;
+        water_cold_meter_id?: number;
+        water_garden_meter_id?: number | null;
+      }
+    | {
+        category: Exclude<AdvancePaymentCategory, 'wastewater'>;
+        meter_id?: number;
+        water_cold_meter_id?: null;
+        water_garden_meter_id?: null;
+      }
+  );
+
 export interface AdvancePayment {
   id: number;
   category: AdvancePaymentCategory;
@@ -267,6 +371,10 @@ export interface BackupInfo {
 export interface AppMeta {
   app_version: string;
   git_commit: string;
+}
+
+export interface MessageResponse {
+  message: string;
 }
 
 export interface BackupRestoreResult {
