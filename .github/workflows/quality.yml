@@ -79,6 +79,12 @@ jobs:
         run: uv run --frozen --extra dev ruff format --check .
       - name: Mypy
         run: uv run --frozen --extra dev mypy app
+      - name: Check migration/model consistency
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: |
+          uv run --frozen --extra dev alembic upgrade head
+          uv run --frozen --extra dev alembic check
       - name: PostgreSQL tests
         run: uv run --frozen --extra dev pytest
       - name: Build package

@@ -282,6 +282,10 @@ The migration to `eslint-plugin-react-hooks` 7.x introduced four new strict rule
 8. ~~**`dist/` directory** present in repository (build artefact).~~
 9. ~~**jsx-a11y baseline warnings:** `jsx-a11y/recommended` currently reports 5 warnings across `components/ui/`. Resolved in `components/ui/dialog.tsx` (semantic fix), `components/ui/card.tsx` and `components/ui/label.tsx` (justified disable comments).~~ Baseline is now clean — no `jsx-a11y` warnings remain.
 
+### Deferred dependency upgrades
+
+React Router 8, jsdom 31, `@testing-library/jest-dom` 8, `tailwind-merge` 3 and `eslint-plugin-react-refresh` 0.5 require separate major upgrades with strict `npm ci`, the full test suite and a production build. ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
+
 ## 11. React 19 Upgrade & `useFetch` Migration (Sept 22, 2026)
 
 ### Versions

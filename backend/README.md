@@ -69,6 +69,7 @@ uv run --extra dev pip-audit
 # Database migrations
 uv run alembic revision --autogenerate -m "description"
 uv run alembic upgrade head
+uv run alembic check  # Verify that the ORM model matches the migrated database
 ```
 
 ## Testing
@@ -246,6 +247,11 @@ Response (200):
 **Category rules** (validated in the Pydantic schema and enforced by CHECK constraints):
 - `wastewater`: `meter_id` must be null, `water_cold_meter_id` required, `water_garden_meter_id` optional (when null, the full cold-water consumption counts as wastewater)
 - Other categories (`gas`, `cold_water`, `power_import`): `meter_id` required, `water_cold_meter_id`/`water_garden_meter_id` must be null
+
+**Indexes:**
+- `ix_advance_payments_category` on `category`
+- `ix_advance_payments_water_cold_meter_id` on `water_cold_meter_id`
+- `ix_advance_payments_water_garden_meter_id` on `water_garden_meter_id`
 
 **Constraints:**
 - `ck_advance_payment_wastewater`: `NOT (category = 'wastewater') OR (meter_id IS NULL AND water_cold_meter_id IS NOT NULL)`

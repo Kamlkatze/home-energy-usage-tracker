@@ -31,15 +31,16 @@ class AdvancePayment(Base, TimestampMixin):
             values_callable=lambda e: [m.value for m in e],
         ),
         nullable=False,
+        index=True,
     )
     meter_id: Mapped[int | None] = mapped_column(
         ForeignKey("meters.id", ondelete="CASCADE"), nullable=True
     )
     water_cold_meter_id: Mapped[int | None] = mapped_column(
-        ForeignKey("meters.id", ondelete="CASCADE"), nullable=True
+        ForeignKey("meters.id", ondelete="CASCADE"), nullable=True, index=True
     )
     water_garden_meter_id: Mapped[int | None] = mapped_column(
-        ForeignKey("meters.id", ondelete="CASCADE"), nullable=True
+        ForeignKey("meters.id", ondelete="CASCADE"), nullable=True, index=True
     )
     valid_from: Mapped[date] = mapped_column(Date, nullable=False)
     valid_to: Mapped[date | None] = mapped_column(Date)
