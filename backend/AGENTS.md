@@ -41,6 +41,8 @@ Applies to everything under `backend/`, **in addition to** the root `AGENTS.md`
   in the format `{hash}_{description}.py`; the revision ID in the file header must match the hash in
   the filename. Always use `alembic revision --autogenerate -m "description"` to create new
   migrations. Validate the chain with `alembic history` and test migrations on an empty database
+- After model or migration changes, run `uv run --extra dev alembic upgrade head && uv run --extra dev alembic check`
+  against PostgreSQL; CI repeats this check on an empty database
 - Postgres enums are created lowercase in migrations; models must persist the value (not name)
   via `values_callable`
 
