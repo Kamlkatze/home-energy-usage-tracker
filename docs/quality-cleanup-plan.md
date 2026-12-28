@@ -1,6 +1,6 @@
 # Qualitäts- und Cleanup-Plan
 
-**Status:** Phasen 1–4 umgesetzt und lokal verifiziert; Phasen 5–6 offen
+**Status:** Phasen 1–5 umgesetzt und lokal verifiziert; Phase 6 offen
 
 **Letzte Bestandsaufnahme:** 2026-12-28
 
@@ -83,11 +83,11 @@ Mit `pool: 'vmThreads'` liefen alle **203 Tests** erfolgreich, auch mit Coverage
 - TypeScript 7 ist durch `typescript-eslint@8.77.0` blockiert, dessen Peer-Bereich TypeScript `<6.1.0` verlangt.
 - Diese Upgrades nicht mit `--legacy-peer-deps` erzwingen. Erst nach kompatiblen Plugin-Releases gesondert angehen.
 
-### 3.5 Dokumentationsrückstand
+### 3.5 Dokumentationsrückstand (in Phase 5 behoben)
 
-`frontend/README.md` nennt unter anderem noch Vite 7 statt 8, TypeScript 5 statt 6, React Router 6 statt 7, Recharts 2 statt 3, Tailwind 3 statt 4 und Vitest 3 statt 5. Auch Coverage- und Lint-Werte sind veraltet.
+**Historischer Befund vor Phase 5:** `frontend/README.md` nannte unter anderem Vite 7 statt 8, TypeScript 5 statt 6, React Router 6 statt 7, Recharts 2 statt 3, Tailwind 3 statt 4 und Vitest 3 statt 5. Auch Coverage- und Lint-Werte waren veraltet.
 
-Die Root-`README.md` enthält außerdem noch den widersprüchlichen Eintrag **„No authentication“**, obwohl Session-Auth, Admin-Rollen und TOTP vorhanden sind. Die Node.js-Voraussetzungen in README und `CONTRIBUTING.md` müssen an die tatsächliche Toolchain angeglichen werden.
+Die Root-`README.md` enthielt außerdem den widersprüchlichen Eintrag **„No authentication“**, obwohl Session-Auth, Admin-Rollen und TOTP vorhanden sind. Die Node.js-Voraussetzungen in README und `CONTRIBUTING.md` waren nicht an die tatsächliche Toolchain angeglichen. Diese Befunde wurden am 2026-12-28 in Phase 5 korrigiert; die Ausgangswerte oben bleiben als datierte Bestandsaufnahme erhalten.
 
 ## 4. Arbeitsphasen
 
@@ -200,20 +200,22 @@ Die Root-`README.md` enthält außerdem noch den widersprüchlichen Eintrag **�
 
 **Vorschlag Branch:** `chore/formatting-and-docs`
 
-- [ ] `ruff format` für die 75 Dateien in einem eigenen mechanischen Commit ausführen.
-- [ ] `ruff format --check` künftig verbindlich prüfen.
-- [ ] Root- und Frontend-README auf tatsächliche Versionen, Testzahlen, Coverage und Lint-Status aktualisieren.
-- [ ] Den falschen „No authentication“-Eintrag und veraltete Node.js-Voraussetzungen korrigieren.
-- [ ] Auch `CONTRIBUTING.md` auf aktuelle Kommandos, Versionen und Warnungszahlen prüfen.
-- [ ] Veraltete „38 known warnings“ aus `AGENTS.md` und `frontend/AGENTS.md` entfernen, sobald Phase 2 abgeschlossen ist.
-- [ ] Dieses Cleanup-Dokument mit Datum und tatsächlich erreichtem Stand aktualisieren.
+- [x] `ruff format` für die 75 Dateien in einem eigenen mechanischen Commit ausführen.
+- [x] `ruff format --check` künftig verbindlich prüfen.
+- [x] Root- und Frontend-README auf tatsächliche Versionen, Testzahlen, Coverage und Lint-Status aktualisieren.
+- [x] Den falschen „No authentication“-Eintrag und veraltete Node.js-Voraussetzungen korrigieren.
+- [x] Auch `CONTRIBUTING.md` auf aktuelle Kommandos, Versionen und Warnungszahlen prüfen.
+- [x] Veraltete „38 known warnings“ aus `AGENTS.md` und `frontend/AGENTS.md` entfernen, sobald Phase 2 abgeschlossen ist.
+- [x] Dieses Cleanup-Dokument mit Datum und tatsächlich erreichtem Stand aktualisieren.
 
 **Abnahmekriterien:**
 
-- [ ] `ruff format --check .` ist sauber.
-- [ ] Backend-Tests bleiben nach der Formatierung grün.
-- [ ] Die Dokumentation entspricht dem nachweisbaren Ist-Zustand.
-- [ ] Funktionsänderungen und Formatierungsdiff sind getrennt reviewbar.
+- [x] `ruff format --check .` ist sauber.
+- [x] Backend-Tests bleiben nach der Formatierung grün.
+- [x] Die Dokumentation entspricht dem nachweisbaren Ist-Zustand.
+- [x] Funktionsänderungen und Formatierungsdiff sind getrennt reviewbar.
+
+**Ergebnis vom 2026-12-28:** Ruff formatierte genau **75 Dateien** im eigenen mechanischen Commit `8cea4ea`; ein AST-Vergleich bestätigte unveränderten ausführbaren Code, lediglich Formatierung und Docstring-Whitespace wurden geändert. Anschließend meldet `ruff format --check .` **84 Dateien als sauber**. Der Format-Check ist nun in den Agent-Anweisungen, Root-/Backend-README und `CONTRIBUTING.md` verbindlich verankert; die automatisierte CI-Durchsetzung bleibt Phase 6 vorbehalten. Die Dokumentation wurde auf die lockfilebasierten Frontend-Versionen (unter anderem React 19.3.1, Vite 8.4.6, TypeScript 6.0.3, React Router 7.18.5, Recharts 3.10.1, Tailwind 4.3.3 und Vitest 5.0.5), die tatsächlichen Node.js-Anforderungen, Session-Auth, native Entwicklung auf Port 3000 mit Vite-Proxy sowie `.env.example` angeglichen. Verifiziert sind **245/245 Frontend-Tests in 36 Dateien**, Coverage von **78,00 % Statements**, **58,82 % Branches**, **72,11 % Functions** und **79,38 % Lines**, ESLint mit **0 Errors/0 Warnings**, erfolgreicher Build und `npm audit` mit **0 Schwachstellen**. Backend: **337/337 Tests**, Ruff Check/Format und Mypy sauber. Formatierung, Frontend-Dokumentation, Workflow-Dokumentation und dieser Abschlussstand sind getrennt reviewbar.
 
 ### Phase 6 – Dependencies und dauerhafte Qualitätskontrolle
 
