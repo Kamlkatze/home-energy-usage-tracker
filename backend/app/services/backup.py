@@ -220,7 +220,9 @@ def build_psql_restore_args(url: URL, path: Path) -> tuple[list[str], dict[str, 
     )
 
 
-def _down_revisions(down_revision: str | tuple[str, ...] | None) -> tuple[str, ...]:
+def _down_revisions(
+    down_revision: str | list[str] | tuple[str, ...] | None,
+) -> tuple[str, ...]:
     if down_revision is None:
         return ()
     if isinstance(down_revision, str):

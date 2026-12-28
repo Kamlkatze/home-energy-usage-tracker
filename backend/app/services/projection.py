@@ -233,6 +233,7 @@ class ProjectionService:
                 continue
 
             # start of this segment
+            seg_start: Reading | None
             if meter.id == start_reading.meter_id:
                 seg_start = start_reading
             else:
@@ -248,6 +249,7 @@ class ProjectionService:
                 )
 
             # end of this segment
+            seg_end: Reading | None
             if meter.id == end_reading.meter_id:
                 seg_end = end_reading
             else:

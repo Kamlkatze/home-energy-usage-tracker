@@ -785,38 +785,38 @@ def _compute_advance_payment_diff(
     water_cold_meter_id: int | None = None,
     water_garden_meter_id: int | None = None,
 ) -> schemas.AdvancePaymentDiffResponse:
-    is_wastewater = water_cold_meter_id is not None
-
-    if is_wastewater:
+    if water_cold_meter_id is not None:
         # Wastewater mode: 404/422 on the cold water meter
-        chain = get_meter_chain(db, water_cold_meter_id)
         actual_meter_id = water_cold_meter_id
+        chain = get_meter_chain(db, actual_meter_id)
     else:
-        chain = get_meter_chain(db, meter_id)
         actual_meter_id = meter_id
+        chain = get_meter_chain(db, actual_meter_id)
 
     # 1. Estimated/actual annual cost
-    if is_wastewater:
+    if water_cold_meter_id is not None:
         estimated_or_actual_cost, cost_basis, cost_message = (
             _compute_yearly_wastewater_cost_for_diff(
-                db, water_cold_meter_id, year, as_of_date, chain,
+                db, actual_meter_id, year, as_of_date, chain,
                 water_garden_meter_id=water_garden_meter_id,
             )
         )
     else:
         estimated_or_actual_cost, cost_basis, cost_message = (
             _compute_yearly_cost_for_diff(
-                db, meter_id, year, as_of_date, chain,
+                db, actual_meter_id, year, as_of_date, chain,
             )
         )
 
     # 2. Total advance payments overlapping the year
-    if is_wastewater:
+    if water_cold_meter_id is not None:
         total_advance_payments, found = _compute_total_advance_payments_by_column(
-            db, models.AdvancePayment.water_cold_meter_id, water_cold_meter_id, year,
+            db, models.AdvancePayment.water_cold_meter_id, actual_meter_id, year,
         )
     else:
-        total_advance_payments, found = _compute_total_advance_payments(db, meter_id, year)
+        total_advance_payments, found = _compute_total_advance_payments(
+            db, actual_meter_id, year,
+        )
 
     # 3. Difference
     difference = None
