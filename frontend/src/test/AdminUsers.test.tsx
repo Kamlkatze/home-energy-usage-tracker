@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { AxiosError } from 'axios';
 import type { AxiosResponse } from 'axios';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -8,6 +8,7 @@ import AdminUsers from '../pages/AdminUsers';
 import RequireAdmin from '../components/RequireAdmin';
 import { AuthProvider } from '../context/AuthContext';
 import { authApi, adminApi, ADMIN_USER_OTHER } from './mocks/api';
+import type { AuthUser } from '../types';
 
 const apiError = (detail: string, status = 400): AxiosError =>
   new AxiosError(
@@ -58,6 +59,28 @@ describe('RequireAdmin', () => {
     expect(await screen.findByTestId('admin-users-table')).toBeInTheDocument();
     expect(screen.getByText('testadmin')).toBeInTheDocument();
     expect(screen.getByText('bob')).toBeInTheDocument();
+  });
+
+  it('waits for the session before deciding admin access', async () => {
+    let resolveSession!: (user: AuthUser) => void;
+    const session = new Promise<AuthUser>((resolve) => {
+      resolveSession = resolve;
+    });
+    vi.mocked(authApi.me).mockReturnValue(session);
+    renderAdminUsers();
+
+    expect(screen.getByLabelText('Lade Sitzung')).toBeInTheDocument();
+    expect(screen.queryByTestId('home-page')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('admin-users-table')).not.toBeInTheDocument();
+    expect(adminApi.listUsers).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveSession(ADMIN_USER_OTHER);
+      await session;
+    });
+
+    expect(await screen.findByTestId('home-page')).toBeInTheDocument();
+    expect(adminApi.listUsers).not.toHaveBeenCalled();
   });
 });
 

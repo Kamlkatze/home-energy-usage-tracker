@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import type { AuthUser } from '../types';
@@ -87,6 +87,35 @@ describe('App lazy routes', () => {
   });
 });
 
+describe('App navigation', () => {
+  it('navigates with header links and dropdown menu items', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    expect(await screen.findByRole('heading', { name: 'Strom' })).toBeInTheDocument();
+    const navigation = screen.getByRole('navigation');
+
+    await user.click(within(navigation).getByRole('link', { name: 'Jahresübersicht' }));
+    expect(await screen.findByText(/Keine Zählerstände vorhanden\./)).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/years-overview');
+
+    await user.click(within(navigation).getByRole('button', { name: 'Verwaltung' }));
+    await user.click(within(navigation).getByRole('menuitem', { name: 'Tarife' }));
+    expect(await screen.findByRole('heading', { name: /Tarife/ })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/tariffs');
+    expect(within(navigation).queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('redirects an authenticated unknown deep link to the home page', async () => {
+    renderApp('/does-not-exist?from=deep-link#missing');
+
+    expect(await screen.findByRole('heading', { name: 'Strom' })).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
+  });
+});
+
 describe('App route guards', () => {
   it('waits for the session before loading a protected lazy route', async () => {
     let resolveSession!: (user: AuthUser) => void;
@@ -110,10 +139,10 @@ describe('App route guards', () => {
     expect(await screen.findByRole('heading', { name: /Alle Zähler/ })).toBeInTheDocument();
   });
 
-  it('returns to the requested deep link after login', async () => {
+  it('returns to the requested deep link including query and hash after login', async () => {
     const user = userEvent.setup();
     vi.mocked(authApi.me).mockRejectedValue(new Error('401'));
-    renderApp('/meters/1');
+    renderApp('/meters/1?tab=readings#history');
 
     expect(await screen.findByTestId('login-form')).toBeInTheDocument();
     expect(window.location.pathname).toBe('/login');
@@ -125,6 +154,8 @@ describe('App route guards', () => {
 
     expect(await screen.findByRole('heading', { name: 'Zählerdetails' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/meters/1');
+    expect(window.location.search).toBe('?tab=readings');
+    expect(window.location.hash).toBe('#history');
     expect(authApi.login).toHaveBeenCalledWith('alice', 'secret', undefined);
     expect(metersApi.getById).toHaveBeenCalledWith(1);
   });

@@ -9,7 +9,7 @@ Versions below are the exact locked versions from `package-lock.json`, verified 
 | Framework | React | 19.3.1 | SPA, no SSR/Next.js; upgraded from 18.2.0 on Sept 22, 2026 (see section 11) |
 | Build tool | Vite | 8.4.6 | With `@vitejs/plugin-react` 6.4.0 |
 | Language | TypeScript | 6.0.3 | Strict mode via `tsconfig` |
-| Routing | `react-router` | 7.18.8 | `<BrowserRouter>`, `<Routes>` and `<Route>`; no v6 `future` flags |
+| Routing | `react-router` | 8.5.5 | Declarative `<BrowserRouter>`, `<Routes>` and `<Route>`; no `future` flags or framework/data-mode APIs; see section 12 |
 | HTTP client | axios | 1.23.0 | Single `apiClient` instance |
 | Charting | Recharts | 3.11.3 | `LineChart` on the four chart routes |
 | Icons | lucide-react | 1.96.0 | Used in nav, home cards and forms; React 19 peer support |
@@ -29,7 +29,7 @@ All business routes sit behind `RequireAuth` (session required, redirect to `/lo
 
 | Route | File | Description |
 |---|---|---|
-| `/login` | `pages/Login.tsx` | **Public** login page (session cookie auth). Username/password form; shows the TOTP second-factor field only when the backend answers with `totp_required`; displays backend errors (generic credential message, lockout 429). After success navigates back to the originally requested route (`state.from`). |
+| `/login` | `pages/Login.tsx` | **Public** login page (session cookie auth). Username/password form; shows the TOTP second-factor field only when the backend answers with `totp_required`; displays backend errors (generic credential message, lockout 429). After success navigates back to the originally requested route, including query string and hash (`state.from`). |
 | `/profile` | `pages/Profile.tsx` | Profile of the logged-in user: password change (current/new/confirm, "Alle anderen Geräte abmelden" checkbox; backend strength/credential errors shown verbatim) and TOTP management (status display, enrollment with QR code via `qrcode.react` + manual secret entry + code confirmation, disable with password + code). |
 | `/admin/users` | `pages/AdminUsers.tsx` | Admin-only user management (behind `RequireAdmin`, nav entry "Benutzer" only for admins): user table (role/status/two-factor), create-user dialog (username/password/role), activate/deactivate, role toggle (own row: no self-demote/deactivate buttons), password-reset dialog (mentions session invalidation), TOTP-reset confirmation dialog. Backend protection errors (e.g. last-admin rule, duplicate username) are shown verbatim. |
 | `/` | `pages/Home.tsx` | Landing page with description cards (electricity, gas, water) plus grouped nav-link sections: "Auswertung" (Jahresübersicht, Zeitraum), "Erfassung" (Zählerstände) and "Verwaltung" (Zähler, Tarife, Abschläge). Static content only – no live data or summary queries. |
@@ -195,7 +195,7 @@ Vitest is the render-safety net for dependency migrations (Vite 8, React 19). Th
 | `npm run test:watch` | Watch mode, re-runs on file changes. |
 | `npm run test:ui` | Interactive browser UI (via `@vitest/ui`). |
 
-Currently (2026-12-28): **249/249 tests in 37 files, all green** — 20 route smoke tests in 13 files under `src/test/smoke/`, 114 focused tests in 16 root TSX files, 92 unit tests in 6 root TS files (`client`, `authApi`, `advancePaymentsApi`, `errors`, `useColumnSort`, `utils`), and 23 real-App integration/Suspense tests in `App.integration.test.tsx` and `AppSuspense.test.tsx`.
+Currently (2026-12-28): **252/252 tests in 37 files, all green** — 20 route smoke tests in 13 files under `src/test/smoke/`, 115 focused tests in 16 root TSX files, 92 unit tests in 6 root TS files (`client`, `authApi`, `advancePaymentsApi`, `errors`, `useColumnSort`, `utils`), and 25 real-App integration/Suspense tests in `App.integration.test.tsx` and `AppSuspense.test.tsx`.
 
 **Coverage (2026-12-28):** overall **78.00 % statements** (1780/2282), **58.82 % branches** (1037/1763), **72.11 % functions** (463/642), and **79.38 % lines** (1667/2100), measured with `@vitest/coverage-v8` provider `v8`. Configured in the `test.coverage` block of `vite.config.ts` — `reporter: ['text', 'html']`, report written to `coverage/`. Excluded from the report: `src/test/`, `*.test.*`, `*.d.ts`, `src/main.tsx` (entry point), `src/vite-env.d.ts`, `dist/`, and config files (`vite.config.ts`, `tailwind.config.*`, `postcss.config.*`, `eslint.config.*`). `src/api/advancePaymentsApi.ts` and `src/hooks/useColumnSort.ts` are at **100 %** across all metrics; `src/api/client.ts` currently measures **84.44 % statements**, **68.57 % branches**, **82.97 % functions**, and **84.21 % lines**.
 
@@ -210,10 +210,10 @@ src/test/
 ├── utils.tsx         # renderWithProviders() helper (MemoryRouter only –
 │                     #   auth-dependent tests wrap <AuthProvider> manually)
 ├── App.integration.test.tsx
-│                     # 21 tests against the real App route graph, lazy pages and guards
+│                     # 23 tests against the real App route graph, lazy pages, navigation and guards
 ├── AppSuspense.test.tsx
 │                     # 2 deterministic tests for the login/content Suspense boundaries
-├── *.test.ts(x)      # 114 further focused tests in 16 TSX files (including
+├── *.test.ts(x)      # 115 further focused tests in 16 TSX files (including
 │                     #   AdvancePaymentForm/List and useMeterTypes) + 92 unit tests
 │                     #   in 6 TS files: client, authApi, advancePaymentsApi, errors,
 │                     #   useColumnSort, utils
@@ -284,7 +284,7 @@ The migration to `eslint-plugin-react-hooks` 7.x introduced four new strict rule
 
 ### Deferred dependency upgrades
 
-React Router 8 requires a separate major upgrade with strict `npm ci`, the full test suite and a production build. ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
+ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
 
 ## 11. React 19 Upgrade & `useFetch` Migration (Sept 22, 2026)
 
@@ -329,3 +329,37 @@ Design constraints (driven by `eslint-plugin-react-hooks@7.1.1` rules):
 
 - September 2026 migration checkpoint: `npm run build`, `tsc --noEmit`, 12/12 Vitest smoke tests and ESLint with 0 errors passed; the prod container was verified in headless Chromium (MeterList and YearDetail rendered live data without unexpected console errors).
 - Current test, coverage and lint results are documented in sections 8 and 9.
+
+## 12. React Router 8 Upgrade (Dec 28, 2026)
+
+### Versions and compatibility
+
+The upgrade follows the official [React Router v7 → v8 migration guide](https://reactrouter.com/upgrading/v7). The exact locked versions are:
+
+| Package | Before | After |
+|---|---|---|
+| react-router | 7.18.8 | **8.5.5** (`^8.5.5` declared) |
+| @remix-run/route-pattern | – | **0.22.1** (new transitive dependency) |
+| cookie-es | – | **3.1.1** (new transitive dependency) |
+| cookie / set-cookie-parser | 1.1.1 / 2.7.3 | Removed with the Router 7 dependency tree |
+
+React Router 8.5.5 requires Node `>=22.22.0` and React/React DOM `>=19.2.7`. The verified local toolchain remains **Node 22.22.2 / npm 10.9.7**; Docker and GitHub Actions use **Node 24.22.2**. React and React DOM are locked at **19.3.1**, with `@types/react` **19.3.4** and `@types/react-dom` **19.3.0**, so all peer minimums are satisfied. Node 22 remains installed locally because the installed Codium package requires `/usr/bin/node` and `/usr/bin/node-22`.
+
+### Application migration
+
+This application uses **declarative mode** only. All imports already came from `react-router`; there are no `react-router-dom` imports, `RouterProvider`, loaders/actions, `useMatches`, route `meta` data access, framework-mode configuration or v8 future flags. Consequently, the v8 removals and framework/data-mode flag changes require no call-site migration. React.lazy page chunks are independent of the framework-mode `splitRouteModules` feature.
+
+Two routing gaps found during verification were fixed explicitly:
+
+- `RequireAuth` now preserves `pathname + search + hash` in `state.from`, so login returns to the complete original deep link. No current page consumes query/hash parameters; preserving them avoids silently dropping URL state and does not introduce a new query-based feature.
+- The protected route graph now has an inner `*` route that redirects unknown authenticated URLs to `/` with `replace`, instead of rendering an empty main area. The outer authentication guard still runs first.
+
+Real-App integration tests cover actual header/dropdown click navigation, every lazy route, session loading, admin authorization, session expiry, complete deep-link return after login and unknown deep links. A focused `RequireAdmin` test proves that a pending `/me` request causes neither a redirect nor an admin API call.
+
+### Validation
+
+- A clean scratch copy passed strict `npm ci` without `--legacy-peer-deps` under Node **22.22.2 / npm 10.9.7**, followed sequentially by **252/252 tests in 37 files**, coverage, ESLint with **0 errors / 0 warnings**, the TypeScript/Vite production build, and `npm audit` with **0 vulnerabilities**.
+- Coverage remains **78.00 % statements** (1780/2282), **58.82 % branches** (1037/1763), **72.11 % functions** (463/642), and **79.38 % lines** (1667/2100).
+- The production Dockerfile also passed strict `npm ci` and the build under Node **24.22.2**. The recreated container's image ID matches the `frontend:prod` tag, and the served JS entry changed from `index-CRzeimeV.js` to `index-USWFWtU2.js`.
+- `nginx -t` passes. Direct requests to `/meters/1?tab=readings` and `/admin/users` return **200 text/html** with the new `index.html`; a missing fingerprinted asset returns **404**, and `/api/auth/me` returns **401 JSON** without a session, confirming the API proxy.
+- Manual visual smoke testing and the post-merge GitHub Quality run remain separate release gates; successful HTTP fallback checks do not replace them.
