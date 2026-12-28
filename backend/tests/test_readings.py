@@ -1,7 +1,10 @@
 """
 Tests for reading-related API endpoints.
 """
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+
+from app.models.reading import Reading
 
 
 def test_create_reading(client, sample_meter_data, sample_reading_data):
@@ -24,6 +27,17 @@ def test_create_reading(client, sample_meter_data, sample_reading_data):
     assert Decimal(data["value"]) == Decimal(reading_data["value"])
     assert data["reading_date"] == reading_data["reading_date"]
     assert data["note"] == reading_data["note"]
+    created_at = datetime.fromisoformat(data["created_at"])
+    assert created_at.tzinfo is not None
+    assert created_at.utcoffset() == timedelta(0)
+
+
+def test_created_at_default_is_timezone_aware_utc() -> None:
+    default = Reading.__table__.c.created_at.default
+
+    assert default is not None
+    created_at = default.arg(None)
+    assert created_at.tzinfo is UTC
 
 
 def test_create_reading_without_note(client, sample_meter_data):

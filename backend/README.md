@@ -55,7 +55,7 @@ uv run --extra dev pytest
 
 # Run linting
 uv run --extra dev ruff check --fix
-uv run --extra dev mypy app/models
+uv run --extra dev mypy app
 # Note: Ruff ignores B008 per-file in app/api/*.py — FastAPI's Query/Depends/Body
 # function-call-in-default pattern is an accepted false positive for that rule.
 

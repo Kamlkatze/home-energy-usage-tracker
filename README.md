@@ -1045,7 +1045,7 @@ erDiagram
  cd backend && uv run --extra dev pytest
 
  # Run linting
- cd backend && uv run --extra dev ruff check --fix && uv run --extra dev mypy app/models
+ cd backend && uv run --extra dev ruff check --fix && uv run --extra dev mypy app
  #   B008 (FastAPI Query/Depends/Body defaults) is ignored per-file in app/api/*.py
 
  # Create migration

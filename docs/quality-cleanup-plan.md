@@ -1,6 +1,6 @@
 # Qualitäts- und Cleanup-Plan
 
-**Status:** Phasen 1–2 umgesetzt und lokal verifiziert; Phasen 3–6 offen
+**Status:** Phasen 1–3 umgesetzt und lokal verifiziert; Phasen 4–6 offen
 
 **Letzte Bestandsaufnahme:** 2026-12-28
 
@@ -148,22 +148,28 @@ Die Root-`README.md` enthält außerdem noch den widersprüchlichen Eintrag **�
 
 **Vorschlag Branch:** `chore/backend-quality`
 
-- [ ] `Reading.reading_date` zu `Mapped[date]` korrigieren.
-- [ ] Fehlende Optional-/Union-Annotationen in `projection.py` und `cost_queries.py` ergänzen.
-- [ ] `_down_revisions()` in `backup.py` für alle von Alembic erlaubten Revisionsformen typisieren.
-- [ ] Die vier `meter_id`-Stellen in `app/api/costs.py` mit fachlich sauberem Narrowing und Tests lösen; keine Casts als Versteck.
-- [ ] `TimestampMixin.created_at` auf einen zeitzonenbewussten UTC-Default wie `datetime.now(UTC)` umstellen.
-- [ ] Mypy-Prüfung von `app/models` auf das gesamte `app/` ausweiten.
-- [ ] Nach der Modelländerung das ERD gemäß Repository-Workflow neu generieren.
-- [ ] Alle Backend-Tests erneut ausführen.
+- [x] `Reading.reading_date` zu `Mapped[date]` korrigieren.
+- [x] Fehlende Optional-/Union-Annotationen in `projection.py` und `cost_queries.py` ergänzen.
+- [x] `_down_revisions()` in `backup.py` für alle von Alembic erlaubten Revisionsformen typisieren.
+- [x] Die vier `meter_id`-Stellen in `app/api/costs.py` mit fachlich sauberem Narrowing und Tests lösen; keine Casts als Versteck.
+- [x] `TimestampMixin.created_at` auf einen zeitzonenbewussten UTC-Default wie `datetime.now(UTC)` umstellen.
+- [x] Mypy-Prüfung von `app/models` auf das gesamte `app/` ausweiten.
+- [x] Nach der Modelländerung das ERD gemäß Repository-Workflow neu generieren.
+- [x] Alle Backend-Tests erneut ausführen.
 
 **Abnahmekriterien:**
 
-- [ ] `uv run --extra dev mypy app`: keine Errors.
-- [ ] `uv run --extra dev ruff check .`: sauber.
-- [ ] `uv run --extra dev pytest`: alle Tests grün.
-- [ ] Keine projektverursachten Pytest-Deprecations mehr.
-- [ ] ERD und zugehörige Dokumentation sind bei Modelländerungen aktualisiert.
+- [x] `uv run --extra dev mypy app`: keine Errors.
+- [x] `uv run --extra dev ruff check .`: sauber.
+- [x] `uv run --extra dev pytest`: alle Tests grün.
+- [x] Keine projektverursachten Pytest-Deprecations mehr.
+- [x] ERD und zugehörige Dokumentation sind bei Modelländerungen aktualisiert.
+
+**Ergebnis vom 2026-12-28:** `mypy app` prüft jetzt alle **43 Backend-Dateien ohne Errors**; die Kommandos in `AGENTS.md`, `README.md`, `CONTRIBUTING.md` und `backend/README.md` sind entsprechend vereinheitlicht. `ruff check .` ist sauber. Alle **337/337 Tests** bestehen **ohne Warnungen**; die bisherigen 1.421 `datetime.utcnow()`-Deprecations sind beseitigt. Neue Regressionstests decken die Alembic-Revisionsformen, den zeitzonenbewussten UTC-Default einschließlich PostgreSQL-Roundtrip und API-Serialisierung sowie die Kaltwasser-ID bei abweichender generischer `meter_id` ab. Das ERD wurde neu generiert; Mermaid-Quelle und Datenbankschema bleiben unverändert, das PNG wurde aktualisiert. `ruff format --check .` meldet weiterhin die bekannten **75 Dateien** und bleibt ausdrücklich Phase 5 vorbehalten.
+
+**Offener Zusatzbefund aus Phase 3 (separater Change):**
+
+- [ ] `alembic check` meldet drei Index-Abweichungen bei `advance_payments`: `ix_advance_payments_category`, `ix_advance_payments_water_cold_meter_id` und `ix_advance_payments_water_garden_meter_id` werden von Migration `60757ca5eeef` erzeugt, aber im unveränderten ORM-Modell nicht deklariert. Fachlich klären, ob die ORM-Deklarationen ergänzt oder die Indizes bewusst entfernt werden sollen; nicht im Typ-Cleanup stillschweigend ändern.
 
 ### Phase 4 – Vite-Bundle mit Route-based Code-Splitting verkleinern
 

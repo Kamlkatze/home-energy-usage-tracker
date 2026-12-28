@@ -157,6 +157,7 @@ def _get_boundary_readings_for_yearly_cost(
         .first()
     )
 
+    start_reading: models.Reading | None
     if prev_year_reading:
         start_reading = prev_year_reading
     else:
