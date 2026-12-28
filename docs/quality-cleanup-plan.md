@@ -1,6 +1,6 @@
 # Qualitäts- und Cleanup-Plan
 
-**Status:** Phasen 1–5 umgesetzt und lokal verifiziert; Phase 6 offen
+**Status:** Phasen 1–5 umgesetzt und lokal verifiziert; Phase 6 in Umsetzung – Dependency-Updates verifiziert, echter GitHub-Actions-Lauf offen
 
 **Letzte Bestandsaufnahme:** 2026-12-28
 
@@ -223,24 +223,30 @@ Die Root-`README.md` enthielt außerdem den widersprüchlichen Eintrag **„No a
 
 ### Phase 6 – Dependencies und dauerhafte Qualitätskontrolle
 
-**Vorschlag Branches:** getrennt nach `chore/frontend-deps` und `chore/backend-deps`
+**Branches:** `chore/frontend-deps`, `chore/backend-deps` und `chore/quality-pipeline`
 
-- [ ] Minor-/Patch-Updates für Frontend und Backend getrennt gebündelt aktualisieren.
-- [ ] Lockfiles aktualisieren.
-- [ ] Striktes `npm ci` nach Frontend-Dependency-Änderungen in einer Scratch-Kopie prüfen.
-- [ ] Vollständige Tests, Builds, Lint und Audits nach jedem Dependency-Block ausführen.
-- [ ] Versionsbadges und Stack-Tabellen an die tatsächlich verwendeten Versionen anpassen, niemals `latest` eintragen.
-- [ ] Major-Updates getrennt behandeln; React Router 8, jsdom 31, jest-dom 8 und ähnliche Sprünge nicht mit Routineupdates vermischen.
-- [ ] ESLint 10 und TypeScript 7 erst nach Auflösung der dokumentierten Peer-Blockaden angehen.
-- [ ] Auf dem vorhandenen Forgejo eine Actions-kompatible Qualitäts-Pipeline einrichten:
-  - Frontend: `npm ci`, Lint, Tests, Build, `npm audit`,
-  - Backend: Ruff Check und Format Check, `mypy app`, PostgreSQL-Tests, `pip-audit`.
+- [x] Minor-/Patch-Updates für Frontend und Backend getrennt gebündelt aktualisieren.
+- [x] Lockfiles aktualisieren.
+- [x] Striktes `npm ci` nach Frontend-Dependency-Änderungen in einer Scratch-Kopie prüfen.
+- [x] Vollständige Tests, Builds, Lint und Audits nach jedem Dependency-Block ausführen.
+- [x] Versionsbadges und Stack-Tabellen an die tatsächlich verwendeten Versionen anpassen, niemals `latest` eintragen.
+- [x] Major-Updates nicht mit Routineupdates vermischen und als separate Änderungen ausdrücklich dokumentieren.
+- [x] ESLint 10 und TypeScript 7 wegen der weiterhin bestehenden Peer-Blockaden nicht angehen.
+- [ ] Auf GitHub Actions eine Qualitäts-Pipeline einrichten und einen echten erfolgreichen Lauf nachweisen:
+  - Frontend: `npm ci`, Lint, Tests, Coverage, Build, `npm audit`,
+  - Backend: Ruff Check und Format Check, `mypy app`, PostgreSQL-Tests, Paketbuild, `pip-audit`.
 
 **Abnahmekriterien:**
 
-- [ ] Alle Updates sind mit Lockfile, Tests und Audits nachgewiesen.
-- [ ] Die Qualitäts-Pipeline verhindert Regressionen bei Lint, Typen, Formatierung, Tests und Builds.
-- [ ] Blockierte Major-Upgrades sind weiterhin ausdrücklich dokumentiert statt durch Peer-Tricks umgangen.
+- [x] Alle Routine-Updates sind mit Lockfile, Tests, Builds und Audits nachgewiesen.
+- [ ] Die Qualitäts-Pipeline verhindert Regressionen bei Lint, Typen, Formatierung, Tests und Builds; ein realer GitHub-Lauf ist noch offen.
+- [x] Blockierte beziehungsweise zurückgestellte Major-Upgrades sind ausdrücklich dokumentiert statt durch Peer-Tricks umgangen.
+
+**Ergebnisstand vom 2026-12-28:** Der Frontend-Branch `chore/frontend-deps` enthält die kompatiblen Routine-Updates, unter anderem React Router 7.18.8, Recharts 3.11.3, Tailwind 4.3.5 und Vitest 5.1.2. Verifiziert sind striktes `npm ci` in einer leeren Scratch-Kopie, **245/245 Tests in 36 Dateien**, unveränderte Coverage (**78,00 % Statements**, **58,82 % Branches**, **72,11 % Functions**, **79,38 % Lines**), ESLint mit **0 Errors/0 Warnings**, erfolgreicher Build und `npm audit` mit **0 Schwachstellen**. Der Backend-Branch `chore/backend-deps` aktualisiert unter anderem FastAPI auf 0.170.0, SQLAlchemy auf 2.1.10 und Pydantic auf 2.14.4 innerhalb der bestehenden Constraints; `pip-audit` 2.10.1 ist als Dev-Dependency aufgenommen. Verifiziert sind Ruff Check/Format, Mypy für **43 Dateien**, **337/337 PostgreSQL-Tests**, Source- und Wheel-Build sowie `pip-audit` ohne bekannte Schwachstellen.
+
+React Router 8, jsdom 31, jest-dom 8, Tailwind-Merge 3 und eslint-plugin-react-refresh 0.5 wurden bewusst **nicht** in die Routine-Updates gemischt und benötigen separate Major-Changes. ESLint 10 bleibt durch die Peer-Bereiche von `eslint-plugin-react` und `eslint-plugin-jsx-a11y` blockiert; TypeScript 7 bleibt durch `typescript-eslint` einschließlich Canary mit `typescript <6.1.0` blockiert. Es wurden keine Peer-Dependency-Workarounds verwendet.
+
+**CI-Entscheidung und offener Nachweis:** Auf ausdrückliche Entscheidung des Maintainers wird GitHub Actions statt Forgejo Actions verwendet. Der Workflow `.github/workflows/quality.yml` ist lokal mit `actionlint` 1.7.7 ohne Befund geprüft. Die Aktivierung eines echten GitHub-Laufs und dessen Ergebnis stehen noch aus; deshalb bleiben die beiden CI-bezogenen Häkchen offen.
 
 ## 5. Verbindliche Abschlusskontrolle
 
