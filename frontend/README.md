@@ -19,7 +19,7 @@ Versions below are the exact locked versions from `package-lock.json`, verified 
 | Utility | class-variance-authority | 0.7.1 | Used in button variants |
 | Utility | clsx + tailwind-merge | 2.1.1 + 3.7.3 | `cn()` helper in `lib/utils.ts` |
 | Linting | ESLint | 9.39.5 | Flat config `eslint.config.js`; `typescript-eslint` 8.78.0, `react-hooks` 7.1.1 and `react-refresh` 0.5.8; no Prettier; see section 7 |
-| Testing | Vitest | 5.1.2 | `@vitest/ui` and `@vitest/coverage-v8` 5.1.2, Testing Library React 16.3.3, explicit `@testing-library/dom` 10.4.2 and jsdom 30.1.3; smoke, focused, unit and real-App integration tests (see section 8) |
+| Testing | Vitest | 5.1.2 | `@vitest/ui` and `@vitest/coverage-v8` 5.1.2, Testing Library React 16.3.3, explicit `@testing-library/dom` 10.4.2 and jsdom 31.3.0; smoke, focused, unit and real-App integration tests (see section 8) |
 
 **Not used:** no date utility library is installed.
 
@@ -180,7 +180,7 @@ The following backend endpoints/features have **zero** frontend representation:
 
 Vitest is the render-safety net for dependency migrations (Vite 8, React 19). The suite contains route smoke tests, **focused component/hook tests** (`src/test/*.test.tsx`) for key interactions, **unit tests** (`src/test/*.test.ts`) for the API layer and hooks, and **real-App integration tests** for lazy routes, deep links, authentication/admin guards and both Suspense boundaries. Client-focused unit tests disable the global API mocks per file and mock `axios`, so the real client runs against a stubbed HTTP layer.
 
-**Stack (current, locked):** `vitest` 5.1.2, `@vitest/ui` 5.1.2, `@vitest/coverage-v8` 5.1.2, `@testing-library/react` 16.3.3 (+ explicit peer `@testing-library/dom` 10.4.2), `@testing-library/jest-dom` 8.0.0, `@testing-library/user-event` 14.6.15 and `jsdom` 30.1.3. Note: `@testing-library/dom` must stay an explicit devDependency — `@testing-library/react` only declares it as a peer, and installs with `--legacy-peer-deps` (or `--omit=peer`) silently drop it.
+**Stack (current, locked):** `vitest` 5.1.2, `@vitest/ui` 5.1.2, `@vitest/coverage-v8` 5.1.2, `@testing-library/react` 16.3.3 (+ explicit peer `@testing-library/dom` 10.4.2), `@testing-library/jest-dom` 8.0.0, `@testing-library/user-event` 14.6.15 and `jsdom` 31.3.0. Note: `@testing-library/dom` must stay an explicit devDependency — `@testing-library/react` only declares it as a peer, and installs with `--legacy-peer-deps` (or `--omit=peer`) silently drop it.
 
 **`vite.config.ts` rule:** type the `test` block with `/// <reference types="vitest/config" />` and import `defineConfig` from `'vite'` — never from `'vitest/config'`. The dev container runs vite from a persistent `node_modules` volume, and a runtime import of vitest makes the whole dev server crash at config load if that volume predates Vitest (see AGENTS.md learning 30). `Dockerfile.dev` mitigates this by running `npm ci` on start whenever `node_modules` is missing or `package-lock.json` is newer than the install marker.
 
@@ -284,7 +284,7 @@ The migration to `eslint-plugin-react-hooks` 7.x introduced four new strict rule
 
 ### Deferred dependency upgrades
 
-React Router 8 and jsdom 31 require separate major upgrades with strict `npm ci`, the full test suite and a production build. ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
+React Router 8 requires a separate major upgrade with strict `npm ci`, the full test suite and a production build. ESLint 10 is currently blocked by the peer ranges of `eslint-plugin-react` and `eslint-plugin-jsx-a11y`; TypeScript 7 is blocked by `typescript-eslint`, which declares `typescript <6.1.0`. Do not force these upgrades with `--legacy-peer-deps`; revisit them when compatible peer ranges are published.
 
 ## 11. React 19 Upgrade & `useFetch` Migration (Sept 22, 2026)
 
