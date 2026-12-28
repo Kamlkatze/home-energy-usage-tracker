@@ -1,6 +1,6 @@
 # Qualitäts- und Cleanup-Plan
 
-**Status:** Geplant, noch nicht umgesetzt
+**Status:** Phase 1 umgesetzt und verifiziert; Phasen 2–6 offen
 
 **Letzte Bestandsaufnahme:** 2026-12-28
 
@@ -95,20 +95,22 @@ Die Root-`README.md` enthält außerdem noch den widersprüchlichen Eintrag **�
 
 **Vorschlag Branch:** `chore/test-config-cleanup`
 
-- [ ] `pool: 'vmThreads'` in `frontend/vite.config.ts` setzen; Isolation nicht global deaktivieren.
-- [ ] `asyncio_mode` sowie Test- und Fixture-Loop-Scopes explizit in `backend/pyproject.toml` konfigurieren; `function` passt zur aktuellen Teststruktur.
-- [ ] Pydantic in `app/config.py` auf `SettingsConfigDict` umstellen.
-- [ ] `path_separator = os` in `backend/alembic.ini` ergänzen.
-- [ ] Test-Dependencies schrittweise von `httpx` auf `httpx2` migrieren.
-- [ ] In einer sauber neu installierten Umgebung prüfen, ob `httpx` danach entfernt werden kann.
-- [ ] Normale Tests und Coverage-Tests wiederholen.
+- [x] `pool: 'vmThreads'` in `frontend/vite.config.ts` setzen; Isolation nicht global deaktivieren.
+- [x] `asyncio_mode` sowie Test- und Fixture-Loop-Scopes explizit in `backend/pyproject.toml` konfigurieren; `function` passt zur aktuellen Teststruktur.
+- [x] Pydantic in `app/config.py` auf `SettingsConfigDict` umstellen.
+- [x] `path_separator = os` in `backend/alembic.ini` ergänzen.
+- [x] Test-Dependencies schrittweise von `httpx` auf `httpx2` migrieren.
+- [x] In einer sauber neu installierten Umgebung prüfen, ob `httpx` danach entfernt werden kann.
+- [x] Normale Tests und Coverage-Tests wiederholen.
 
 **Abnahmekriterien:**
 
-- [ ] Frontend weiterhin 203/203 Tests grün, auch mit Coverage.
-- [ ] Backend weiterhin 331/331 Tests grün.
-- [ ] Die bearbeiteten Deprecation-Warnungen sind verschwunden.
-- [ ] Keine Testisolation wurde geopfert.
+- [x] Frontend weiterhin 203/203 Tests grün, auch mit Coverage.
+- [x] Backend weiterhin 331/331 Tests grün.
+- [x] Die bearbeiteten Deprecation-Warnungen sind verschwunden.
+- [x] Keine Testisolation wurde geopfert.
+
+**Ergebnis vom 2026-12-28:** Frontend normal und mit Coverage jeweils 203/203 Tests bestanden; Coverage unverändert. Backend normal und in einer frisch mit `uv sync --frozen` erstellten Umgebung jeweils 331/331 Tests bestanden. In der sauberen Umgebung ist `httpx` nicht installiert, `httpx2` dagegen schon; ein TestClient-`/health`-Request lieferte 200. Ruff und `mypy app/models` sind sauber, der Frontend-Build ist erfolgreich. Die Pytest-Startwarnung sowie die bearbeiteten Pydantic-, Alembic- und Starlette-Warnungen sind verschwunden. Es verbleiben 1.421 Warnungen durch `datetime.utcnow()`; deren Beseitigung ist Phase 3 vorbehalten. Die bekannte Vite-Chunk-Warnung bleibt ebenfalls für Phase 4 offen.
 
 ### Phase 2 – Alle 38 Frontend-Lint-Warnungen beseitigen
 
