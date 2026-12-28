@@ -3,7 +3,7 @@ import os
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _app_version() -> str:
@@ -68,9 +68,8 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = False
     # Issuer name shown in authenticator apps for TOTP enrollment
     TOTP_ISSUER: str = "Energy Tracker"
-    
-    class Config:
-        env_file = ".env"
+
+    model_config = SettingsConfigDict(env_file=".env")
 
 
 settings = Settings()
