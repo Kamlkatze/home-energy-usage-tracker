@@ -1,6 +1,6 @@
 # Qualitäts- und Cleanup-Plan
 
-**Status:** Phasen 1–5 umgesetzt und lokal verifiziert; Phase 6 in Umsetzung – Dependency-Updates verifiziert, echter GitHub-Actions-Lauf offen
+**Status:** Phasen 1–6 umgesetzt und verifiziert; separat dokumentierte Major-Upgrades und der `VITE_API_URL`-Infrastructure-Follow-up bleiben offen
 
 **Letzte Bestandsaufnahme:** 2026-12-28
 
@@ -232,21 +232,23 @@ Die Root-`README.md` enthielt außerdem den widersprüchlichen Eintrag **„No a
 - [x] Versionsbadges und Stack-Tabellen an die tatsächlich verwendeten Versionen anpassen, niemals `latest` eintragen.
 - [x] Major-Updates nicht mit Routineupdates vermischen und als separate Änderungen ausdrücklich dokumentieren.
 - [x] ESLint 10 und TypeScript 7 wegen der weiterhin bestehenden Peer-Blockaden nicht angehen.
-- [ ] Auf GitHub Actions eine Qualitäts-Pipeline einrichten und einen echten erfolgreichen Lauf nachweisen:
+- [x] Auf GitHub Actions eine Qualitäts-Pipeline einrichten und einen echten erfolgreichen Lauf nachweisen:
   - Frontend: `npm ci`, Lint, Tests, Coverage, Build, `npm audit`,
   - Backend: Ruff Check und Format Check, `mypy app`, PostgreSQL-Tests, Paketbuild, `pip-audit`.
 
 **Abnahmekriterien:**
 
 - [x] Alle Routine-Updates sind mit Lockfile, Tests, Builds und Audits nachgewiesen.
-- [ ] Die Qualitäts-Pipeline verhindert Regressionen bei Lint, Typen, Formatierung, Tests und Builds; ein realer GitHub-Lauf ist noch offen.
+- [x] Die Qualitäts-Pipeline verhindert Regressionen bei Lint, Typen, Formatierung, Tests und Builds; der reale GitHub-Lauf ist erfolgreich und ohne Annotations.
 - [x] Blockierte beziehungsweise zurückgestellte Major-Upgrades sind ausdrücklich dokumentiert statt durch Peer-Tricks umgangen.
 
 **Ergebnisstand vom 2026-12-28:** Der Frontend-Branch `chore/frontend-deps` enthält die kompatiblen Routine-Updates, unter anderem React Router 7.18.8, Recharts 3.11.3, Tailwind 4.3.5 und Vitest 5.1.2. Verifiziert sind striktes `npm ci` in einer leeren Scratch-Kopie, **245/245 Tests in 36 Dateien**, unveränderte Coverage (**78,00 % Statements**, **58,82 % Branches**, **72,11 % Functions**, **79,38 % Lines**), ESLint mit **0 Errors/0 Warnings**, erfolgreicher Build und `npm audit` mit **0 Schwachstellen**. Der Backend-Branch `chore/backend-deps` aktualisiert unter anderem FastAPI auf 0.170.0, SQLAlchemy auf 2.1.10 und Pydantic auf 2.14.4 innerhalb der bestehenden Constraints; `pip-audit` 2.10.1 ist als Dev-Dependency aufgenommen. Verifiziert sind Ruff Check/Format, Mypy für **43 Dateien**, **337/337 PostgreSQL-Tests**, Source- und Wheel-Build sowie `pip-audit` ohne bekannte Schwachstellen.
 
 React Router 8, jsdom 31, jest-dom 8, Tailwind-Merge 3 und eslint-plugin-react-refresh 0.5 wurden bewusst **nicht** in die Routine-Updates gemischt und benötigen separate Major-Changes. ESLint 10 bleibt durch die Peer-Bereiche von `eslint-plugin-react` und `eslint-plugin-jsx-a11y` blockiert; TypeScript 7 bleibt durch `typescript-eslint` einschließlich Canary mit `typescript <6.1.0` blockiert. Es wurden keine Peer-Dependency-Workarounds verwendet.
 
-**CI-Entscheidung und offener Nachweis:** Auf ausdrückliche Entscheidung des Maintainers wird GitHub Actions statt Forgejo Actions verwendet. Der Workflow `.github/workflows/quality.yml` ist lokal mit `actionlint` 1.7.7 ohne Befund geprüft. Die Aktivierung eines echten GitHub-Laufs und dessen Ergebnis stehen noch aus; deshalb bleiben die beiden CI-bezogenen Häkchen offen.
+**CI-Nachweis:** Auf ausdrückliche Entscheidung des Maintainers wird GitHub Actions statt Forgejo Actions verwendet. Der Workflow `.github/workflows/quality.yml` ist lokal mit `actionlint` 1.7.7 ohne Befund geprüft und wird bei Pushes, Pull Requests und manueller Auslösung ausgeführt. Der erste reale Lauf **52349464327** war erfolgreich, meldete aber die Node.js-20-Annotation für ältere Action-Releases. Der Folge-Branch `chore/actions-node24` pinnte `actions/checkout` 7.0.1, `actions/setup-node` 7.2.0 und `astral-sh/setup-uv` 10.4.2; alle drei verwenden nativ `node24`. Der abschließende Lauf **52350420191** auf Commit **9eb9bc7** endete mit **success**; die GitHub-API bestätigt für Frontend und Backend jeweils erfolgreiche Steps und **0 Annotations**. Forgejo- und GitHub-`main` waren auf demselben Commit synchron.
+
+**Produktionsnachweis:** Nach den Dependency-Merges wurden Backend und Frontend neu gebaut und mit `--force-recreate` ersetzt; die Container-Image-IDs stimmen mit den gebauten Images überein. Backend-Health lieferte `{"status":"healthy"}`, `nginx -t` war erfolgreich, der Frontend-Asset-Hash änderte sich von `index-Di0uR8JB.js` auf `index-DXT_gFyv.js`, Deep Link `/meters` und Lazy-Chunk `MeterDetail-CIJMRPeG.js` lieferten HTTP 200, und der API-Proxy antwortete ohne Session korrekt mit HTTP 401 und der deutschen Authentifizierungsmeldung. Der separat dokumentierte Build-Hinweis zum ungenutzten `VITE_API_URL`-Argument bleibt als eigener Infrastructure-Follow-up offen.
 
 ## 5. Verbindliche Abschlusskontrolle
 
@@ -267,6 +269,8 @@ uv run --extra dev ruff check .
 uv run --extra dev ruff format --check .
 uv run --extra dev mypy app
 uv run --extra dev pytest
+uv build
+uv run --extra dev pip-audit
 ```
 
 Für image-relevante Änderungen zusätzlich den Produktionsstack gemäß Root-`AGENTS.md` neu erstellen und Frontend-Asset-Hash, Deep Links, Lazy-Chunks sowie Backend-/Frontend-Verbindung prüfen.
