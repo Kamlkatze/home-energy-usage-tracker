@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getApiErrorMessage } from '../api/errors';
 
 export interface UseFetchResult<T> {
   data: T | null;
@@ -16,8 +17,7 @@ export interface UseFetchResult<T> {
  *   never synchronously in the effect body, so the hook satisfies the
  *   react-hooks/set-state-in-effect rule. `loading` is switched to true
  *   in a microtask (before the next paint) at the start of each run.
- * - Errors are surfaced as `error: string` (err.message) and logged
- *   centrally with console.error in exactly one place: this hook.
+ * - Errors are surfaced as `error: string` so consumers can render them.
  */
 export function useFetch<T>(
   fetchFn: () => Promise<T>,
@@ -56,12 +56,10 @@ export function useFetch<T>(
         setLoading(false);
       },
       (err: unknown) => {
-        // Central error logging for all consumers of this hook.
-        console.error('useFetch: request failed:', err);
         if (!active) {
           return;
         }
-        setError(err instanceof Error ? err.message : String(err));
+        setError(getApiErrorMessage(err, 'Fehler beim Laden der Daten.'));
         setLoading(false);
       }
     );

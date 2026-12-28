@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router';
 import { costsApi, metersApi, electricityApi } from '../api/client';
+import { getApiErrorMessage, hasApiStatus } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
 import { Meter, Reading, YearsOverviewItem, FeedInCompensation, FeedInCompensationProjection, WastewaterCosts, AdvancePaymentDiffByCategory } from '../types';
 import { Card, CardContent } from '../components/ui/card';
@@ -82,8 +83,8 @@ const YearDetail: React.FC = () => {
           ? { ...s, projection, projectionLoading: false }
           : s
       ));
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail || err?.message || 'Fehler beim Laden der Daten.';
+    } catch (err: unknown) {
+      const msg = getApiErrorMessage(err, 'Fehler beim Laden der Daten.');
       setSections(prev => prev.map(s =>
         s.overviewItem.meter_id === meterId
           ? { ...s, projectionError: msg, projectionLoading: false }
@@ -165,11 +166,8 @@ const YearDetail: React.FC = () => {
               year
             );
             return { ...section, projection, projectionLoading: false };
-          } catch (err: any) {
-            const msg =
-              err?.response?.data?.detail ||
-              err?.message ||
-              'Fehler beim Laden der Kostenprojektion.';
+          } catch (err: unknown) {
+            const msg = getApiErrorMessage(err, 'Fehler beim Laden der Kostenprojektion.');
             return { ...section, projectionError: msg, projectionLoading: false };
           }
         })
@@ -204,12 +202,11 @@ const YearDetail: React.FC = () => {
               toDate,
             );
             setEegData(eeg);
-          } catch (eegErr: any) {
-            const msg =
-              eegErr?.response?.data?.detail ||
-              eegErr?.message ||
-              'Fehler beim Laden der EEG-Einspeisevergütung.';
-            setEegError(msg);
+          } catch (eegErr: unknown) {
+            setEegError(getApiErrorMessage(
+              eegErr,
+              'Fehler beim Laden der EEG-Einspeisevergütung.',
+            ));
           } finally {
             setEegLoading(false);
           }
@@ -224,12 +221,11 @@ const YearDetail: React.FC = () => {
               year,
             );
             setEegProjection(proj);
-          } catch (projErr: any) {
-            const msg =
-              projErr?.response?.data?.detail ||
-              projErr?.message ||
-              'Fehler beim Laden der EEG-Prognose.';
-            setEegProjectionError(msg);
+          } catch (projErr: unknown) {
+            setEegProjectionError(getApiErrorMessage(
+              projErr,
+              'Fehler beim Laden der EEG-Prognose.',
+            ));
           } finally {
             setEegProjectionLoading(false);
           }
@@ -266,16 +262,15 @@ const YearDetail: React.FC = () => {
             gardenItem?.meter_id,
           );
           setWastewaterData(result);
-        } catch (wwErr: any) {
-          if (wwErr?.response?.status === 404) {
+        } catch (wwErr: unknown) {
+          if (hasApiStatus(wwErr, 404)) {
             setWastewaterData(null);
             setWastewaterError(null);
           } else {
-            setWastewaterError(
-              wwErr?.response?.data?.detail ||
-              wwErr?.message ||
-              'Fehler beim Laden der Abwasserkosten.'
-            );
+            setWastewaterError(getApiErrorMessage(
+              wwErr,
+              'Fehler beim Laden der Abwasserkosten.',
+            ));
           }
         } finally {
           setWastewaterLoading(false);
@@ -338,13 +333,9 @@ const YearDetail: React.FC = () => {
 
       setAdvancePaymentDiffs(diffs as Record<'gas' | 'cold_water' | 'wastewater' | 'power_import', AdvancePaymentDiffByCategory | null>);
       return null;
-    } catch (err: any) {
-      // Surface the error via useFetch's error state (and its central log).
-      throw new Error(
-        err?.response?.data?.detail ||
-        err?.message ||
-        'Fehler beim Laden der Jahresdaten.'
-      );
+    } catch (err: unknown) {
+      // Surface the error via useFetch's error state.
+      throw new Error(getApiErrorMessage(err, 'Fehler beim Laden der Jahresdaten.'));
     }
   }, [year]);
 

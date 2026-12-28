@@ -9,9 +9,10 @@ import {
 } from '../components/ui/table';
 import { Dialog } from '../components/ui/dialog';
 import { tariffsApi, metersApi } from '../api/client';
+import { getApiErrorDetail } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
 import { sortRows, type ColumnSort } from '../hooks/useColumnSort';
-import { Meter, TariffPeriod, TariffUsage } from '../types';
+import { Meter, TariffPeriod, TariffPeriodUpdateData, TariffUsage } from '../types';
 import { Loader2, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 import { TARIFF_KIND_LABELS, getTariffFields, getPriceUnitLabel } from '../lib/tariffFields';
 import { useMeterTypes, meterTypeLabel } from '../hooks/useMeterTypes';
@@ -67,7 +68,7 @@ const TariffList: React.FC = () => {
         : { key, dir: 'desc' }
     );
 
-  const meterTypes = useMeterTypes();
+  const { meterTypes, error: meterTypesError } = useMeterTypes();
 
   // Edit modal state
   const [editTariff, setEditTariff] = useState<TariffPeriod | null>(null);
@@ -194,7 +195,7 @@ const TariffList: React.FC = () => {
     try {
       setEditSaving(true);
       setEditError(null);
-      const payload: Record<string, unknown> = {
+      const payload: TariffPeriodUpdateData = {
         valid_from: editFormData.valid_from,
         price_per_unit: editFormData.price_per_unit,
       };
@@ -220,10 +221,8 @@ const TariffList: React.FC = () => {
       await tariffsApi.update(editTariff.id, payload);
       setEditTariff(null);
       setReloadKey((k) => k + 1);
-    } catch (err) {
-      const detail = (err as { response?: { data?: { detail?: string } } })
-        ?.response?.data?.detail;
-      setEditError(detail || 'Fehler beim Speichern des Tarifs');
+    } catch (err: unknown) {
+      setEditError(getApiErrorDetail(err) ?? 'Fehler beim Speichern des Tarifs');
     } finally {
       setEditSaving(false);
     }
@@ -252,8 +251,7 @@ const TariffList: React.FC = () => {
       await tariffsApi.delete(deleteTariff.id);
       setDeleteTariff(null);
       setReloadKey((k) => k + 1);
-    } catch (err) {
-      console.error('Error deleting tariff:', err);
+    } catch {
       alert('Fehler beim Löschen des Tarifs');
     } finally {
       setDeleting(false);
@@ -264,6 +262,9 @@ const TariffList: React.FC = () => {
   if (loading) {
     return (
       <div className="p-6">
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
         <Card>
           <CardContent className="p-8 text-center">
             <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
@@ -277,6 +278,9 @@ const TariffList: React.FC = () => {
   if (error) {
     return (
       <div className="p-6">
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
         <Card>
           <CardContent className="p-8 text-center text-destructive">{error}</CardContent>
         </Card>
@@ -286,6 +290,9 @@ const TariffList: React.FC = () => {
 
   return (
     <div className="p-6">
+      {meterTypesError && (
+        <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+      )}
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">

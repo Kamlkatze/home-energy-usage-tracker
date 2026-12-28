@@ -6,15 +6,16 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select, SelectItem } from '../components/ui/select';
 import { tariffsApi, metersApi } from '../api/client';
+import { getApiErrorDetail } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
 import { meterTypeLabel, useMeterTypes } from '../hooks/useMeterTypes';
-import { Meter, TariffKind } from '../types';
+import { Meter, TariffKind, TariffPeriodCreateData } from '../types';
 import { ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
 import { getTariffFields, TARIFF_KIND_LABELS, TARIFF_KINDS } from '../lib/tariffFields';
 
 const TariffForm: React.FC = () => {
   const navigate = useNavigate();
-  const meterTypes = useMeterTypes();
+  const { meterTypes, error: meterTypesError } = useMeterTypes();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [formData, setFormData] = useState({
@@ -85,7 +86,7 @@ const TariffForm: React.FC = () => {
 
     try {
       setLoading(true);
-      const payload: Record<string, string | number> = {
+      const payload: TariffPeriodCreateData = {
         meter_id: parseInt(effectiveMeterId, 10),
         tariff_kind: formData.tariff_kind,
         valid_from: formData.valid_from,
@@ -125,11 +126,10 @@ const TariffForm: React.FC = () => {
       setTimeout(() => {
         navigate('/meters');
       }, 2000);
-    } catch (err) {
-      console.error('Error creating tariff period:', err);
-      const detail = (err as { response?: { data?: { detail?: string } } })
-        ?.response?.data?.detail;
-      alert(detail || 'Fehler beim Erstellen des Tarifzeitraums. Bitte erneut versuchen.');
+    } catch (err: unknown) {
+      alert(
+        getApiErrorDetail(err) ?? 'Fehler beim Erstellen des Tarifzeitraums. Bitte erneut versuchen.'
+      );
     } finally {
       setLoading(false);
     }
@@ -152,6 +152,9 @@ const TariffForm: React.FC = () => {
       </Button>
 
       <div className="max-w-2xl mx-auto">
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
         {success ? (
           <Card>
             <CardContent className="p-8 text-center">

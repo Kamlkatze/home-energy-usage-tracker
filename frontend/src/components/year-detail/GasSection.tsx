@@ -17,7 +17,30 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import type { DotItemDotProps } from 'recharts';
 import ReadingEditDialog from './ReadingEditDialog';
+
+interface CombinedChartPoint {
+  timestamp: number;
+  date: string;
+  value: number | undefined;
+  note: string | null;
+  projectedValue: number | undefined;
+  isProjectionEnd: boolean;
+}
+
+type ProjectionDotProps = Pick<DotItemDotProps, 'cx' | 'cy'> & {
+  payload: unknown;
+};
+
+function hasProjectionEnd(payload: unknown): boolean {
+  return (
+    typeof payload === 'object' &&
+    payload !== null &&
+    'isProjectionEnd' in payload &&
+    payload.isProjectionEnd === true
+  );
+}
 
 interface GasMeterViewProps {
   section: MeterSection;
@@ -77,15 +100,12 @@ const GasMeterView: React.FC<GasMeterViewProps> = ({ section, meterIdx, advanceP
     && section.projection.basis !== 'actual_full_year'
     && section.projection.basis !== 'insufficient_data';
 
-  const combinedData: Array<{
-    timestamp: number;
-    date: string;
-    value: number | undefined;
-    note: string | null;
-    projectedValue: number | undefined;
-    isProjectionEnd: boolean;
-  }> = (() => {
-    const data = chartData.map(d => ({ ...d, projectedValue: undefined as number | undefined, isProjectionEnd: false }));
+  const combinedData: CombinedChartPoint[] = (() => {
+    const data: CombinedChartPoint[] = chartData.map(d => ({
+      ...d,
+      projectedValue: undefined,
+      isProjectionEnd: false,
+    }));
     if (showProjection && projectionData.length >= 2) {
       if (data.length > 0) {
         data[data.length - 1].projectedValue = data[data.length - 1].value;
@@ -102,7 +122,7 @@ const GasMeterView: React.FC<GasMeterViewProps> = ({ section, meterIdx, advanceP
       data.push({
         timestamp: startOfNextYear,
         date: '',
-        value: undefined as any,
+        value: undefined,
         note: null,
         projectedValue: projectionData[1].value,
         isProjectionEnd: true,
@@ -216,8 +236,8 @@ const GasMeterView: React.FC<GasMeterViewProps> = ({ section, meterIdx, advanceP
                     stroke={chartColor}
                     strokeWidth={1.5}
                     strokeDasharray="5 5"
-                    dot={(props: any) =>
-                      props.payload.isProjectionEnd
+                    dot={(props: ProjectionDotProps) =>
+                      hasProjectionEnd(props.payload)
                         ? <circle cx={props.cx} cy={props.cy} r={3} fill={chartColor} />
                         : <></>
                     }

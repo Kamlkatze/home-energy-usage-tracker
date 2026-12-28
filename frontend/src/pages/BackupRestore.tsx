@@ -6,6 +6,7 @@ import { Label } from '../components/ui/label';
 import { Checkbox } from '../components/ui/checkbox';
 import { Dialog } from '../components/ui/dialog';
 import { backupApi } from '../api/client';
+import { getApiErrorDetail } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
 import { BackupInfo, BackupRestoreResult } from '../types';
 import {
@@ -36,12 +37,6 @@ function extractDumpRevision(text: string): string | null {
   const copyMatch = COPY_REVISION_RE.exec(text);
   const value = copyMatch?.[1]?.trim();
   return value ? value : null;
-}
-
-function errorDetail(err: unknown, fallback: string): string {
-  const detail = (err as { response?: { data?: { detail?: string } } })
-    ?.response?.data?.detail;
-  return detail ?? fallback;
 }
 
 const BackupRestore: React.FC = () => {
@@ -83,7 +78,7 @@ const BackupRestore: React.FC = () => {
       URL.revokeObjectURL(url);
       setDownloadSuccess(filename);
     } catch (err) {
-      setDownloadError(errorDetail(err, 'Fehler beim Erstellen des Backups'));
+      setDownloadError(getApiErrorDetail(err) ?? 'Fehler beim Erstellen des Backups');
     } finally {
       setDownloading(false);
     }
@@ -127,7 +122,7 @@ const BackupRestore: React.FC = () => {
       setRestoreResult(result);
       setReloadKey((k) => k + 1);
     } catch (err) {
-      setRestoreError(errorDetail(err, 'Fehler beim Einspielen des Backups'));
+      setRestoreError(getApiErrorDetail(err) ?? 'Fehler beim Einspielen des Backups');
     } finally {
       setRestoring(false);
     }

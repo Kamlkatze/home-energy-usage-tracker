@@ -10,8 +10,18 @@ export const TARIFF_KIND_LABELS: Record<TariffKind, string> = {
 
 export const TARIFF_KINDS = Object.keys(TARIFF_KIND_LABELS) as TariffKind[];
 
+export type TariffFieldName =
+  | 'price_per_unit'
+  | 'base_fee_monthly'
+  | 'metering_fee_monthly'
+  | 'gas_z_zahl'
+  | 'gas_brennwert'
+  | 'eeg_tier1_rate'
+  | 'eeg_tier2_rate'
+  | 'metering_point_fee_yearly';
+
 export interface FieldConfig {
-  name: string;
+  name: TariffFieldName;
   label: string;
   required: boolean;
   helperText?: string;

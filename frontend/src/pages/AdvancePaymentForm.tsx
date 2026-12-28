@@ -7,8 +7,9 @@ import { Label } from '../components/ui/label';
 import { Select, SelectItem } from '../components/ui/select';
 import { advancePaymentsApi } from '../api/advancePaymentsApi';
 import { metersApi } from '../api/client';
+import { getApiErrorDetail } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
-import { AdvancePaymentCategory, Meter } from '../types';
+import { AdvancePaymentCategory, AdvancePaymentCreateData, Meter } from '../types';
 import { ADVANCE_PAYMENT_CATEGORY_LABELS, ADVANCE_PAYMENT_CATEGORIES, getMeterFieldsForCategory, filterMetersForCategory } from '../lib/advancePaymentFields';
 import { ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
 
@@ -88,29 +89,29 @@ const AdvancePaymentForm: React.FC = () => {
     try {
       setLoading(true);
 
-      const payload: Record<string, unknown> = {
-        category,
+      const basePayload = {
         valid_from: validFrom,
         monthly_amount: monthlyAmount,
+        comment: comment || null,
+        ...(validTo ? { valid_to: validTo } : {}),
       };
-
-      if (validTo) {
-        payload.valid_to = validTo;
-      }
-
-      if (category === 'wastewater') {
-        payload.meter_id = null;
-        payload.water_cold_meter_id = parseInt(meterSelections.water_cold_meter_id);
-        const gardenId = meterSelections.water_garden_meter_id;
-        payload.water_garden_meter_id = gardenId && gardenId !== '' ? parseInt(gardenId) : null;
-        payload.water_cold_meter_id = parseInt(meterSelections.water_cold_meter_id);
-      } else {
-        payload.meter_id = parseInt(meterSelections.meter_id);
-        payload.water_cold_meter_id = null;
-        payload.water_garden_meter_id = null;
-      }
-
-      payload.comment = comment || null;
+      const payload: AdvancePaymentCreateData = category === 'wastewater'
+        ? {
+            ...basePayload,
+            category,
+            meter_id: null,
+            water_cold_meter_id: parseInt(meterSelections.water_cold_meter_id, 10),
+            water_garden_meter_id: meterSelections.water_garden_meter_id
+              ? parseInt(meterSelections.water_garden_meter_id, 10)
+              : null,
+          }
+        : {
+            ...basePayload,
+            category,
+            meter_id: parseInt(meterSelections.meter_id, 10),
+            water_cold_meter_id: null,
+            water_garden_meter_id: null,
+          };
 
       await advancePaymentsApi.create(payload);
       setSuccess(true);
@@ -118,11 +119,10 @@ const AdvancePaymentForm: React.FC = () => {
       setTimeout(() => {
         navigate('/advance-payments');
       }, 2000);
-    } catch (err) {
-      console.error('Error creating advance payment:', err);
-      const detail = (err as { response?: { data?: { detail?: string } } })
-        ?.response?.data?.detail;
-      setErrorMessage(detail || 'Fehler beim Erstellen der Abschlagszahlung. Bitte erneut versuchen.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getApiErrorDetail(err) ?? 'Fehler beim Erstellen der Abschlagszahlung. Bitte erneut versuchen.'
+      );
     } finally {
       setLoading(false);
     }

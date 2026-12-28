@@ -1,5 +1,36 @@
 import axios, { AxiosError } from 'axios';
-import { Meter, MeterUpdateData, AdvancePaymentDiffByCategory, ConsumptionTimeseriesItem, CategorySummary, MeterType, BackupInfo, BackupRestoreResult, AppMeta, AuthUser, TotpStatus, AdminUser, AdminUserUpdateData, UserRole } from '../types';
+import type {
+  AdminUser,
+  AdminUserUpdateData,
+  AppMeta,
+  AuthUser,
+  BackupInfo,
+  BackupRestoreResult,
+  CategorySummary,
+  ConsumptionTimeseriesItem,
+  AdvancePaymentCategory,
+  AdvancePaymentDiffByCategory,
+  FeedInCompensation,
+  FeedInCompensationProjection,
+  Meter,
+  MeterCreateData,
+  MeterType,
+  MeterTypeInfo,
+  MeterUpdateData,
+  MessageResponse,
+  Reading,
+  ReadingCreateData,
+  ReadingUpdateData,
+  TariffPeriod,
+  TariffPeriodCreateData,
+  TariffPeriodUpdateData,
+  TariffUsage,
+  TotpStatus,
+  UserRole,
+  WastewaterCosts,
+  YearlyProjection,
+  YearsOverviewItem,
+} from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 
@@ -113,120 +144,175 @@ export const adminApi = {
 };
 
 export const metersApi = {
-  getTypes: async () => {
-    const response = await apiClient.get('/api/meters/types');
+  getTypes: async (): Promise<MeterTypeInfo[]> => {
+    const response = await apiClient.get<MeterTypeInfo[]>('/api/meters/types');
     return response.data;
   },
 
-  getAll: async () => {
-    const response = await apiClient.get('/api/meters/');
+  getAll: async (): Promise<Meter[]> => {
+    const response = await apiClient.get<Meter[]>('/api/meters/');
     return response.data;
   },
 
-  getCurrent: async () => {
-    const response = await apiClient.get('/api/meters/current');
+  getCurrent: async (): Promise<Meter[]> => {
+    const response = await apiClient.get<Meter[]>('/api/meters/current');
     return response.data;
   },
 
-  getById: async (id: number) => {
-    const response = await apiClient.get(`/api/meters/${id}`);
+  getById: async (id: number): Promise<Meter> => {
+    const response = await apiClient.get<Meter>(`/api/meters/${id}`);
     return response.data;
   },
 
-  create: async (meterData: any): Promise<Meter> => {
-    const response = await apiClient.post('/api/meters/', meterData);
+  create: async (meterData: MeterCreateData): Promise<Meter> => {
+    const response = await apiClient.post<Meter>('/api/meters/', meterData);
     return response.data;
   },
 
   update: async (id: number, meterData: MeterUpdateData): Promise<Meter> => {
-    const response = await apiClient.put(`/api/meters/${id}`, meterData);
+    const response = await apiClient.put<Meter>(`/api/meters/${id}`, meterData);
     return response.data;
   },
 
-  delete: async (id: number) => {
-    const response = await apiClient.delete(`/api/meters/${id}`);
+  delete: async (id: number): Promise<MessageResponse> => {
+    const response = await apiClient.delete<MessageResponse>(`/api/meters/${id}`);
     return response.data;
   },
 
-  getReadings: async (meterId: number) => {
-    const response = await apiClient.get(`/api/meters/${meterId}/readings`);
+  getReadings: async (meterId: number): Promise<Reading[]> => {
+    const response = await apiClient.get<Reading[]>(`/api/meters/${meterId}/readings`);
     return response.data;
   },
 
-  getLastReading: async (meterId: number) => {
-    const response = await apiClient.get(`/api/meters/${meterId}/readings`);
+  getLastReading: async (meterId: number): Promise<Reading | null> => {
+    const response = await apiClient.get<Reading[]>(`/api/meters/${meterId}/readings`);
     const readings = response.data;
     return readings.length > 0 ? readings[readings.length - 1] : null;
   },
 };
 
 export const readingsApi = {
-  getAll: async () => {
-    const response = await apiClient.get('/api/readings/');
+  getAll: async (): Promise<Reading[]> => {
+    const response = await apiClient.get<Reading[]>('/api/readings/');
     return response.data;
   },
-  
-  getById: async (id: number) => {
-    const response = await apiClient.get(`/api/readings/${id}`);
+
+  getById: async (id: number): Promise<Reading> => {
+    const response = await apiClient.get<Reading>(`/api/readings/${id}`);
     return response.data;
   },
-  
-  create: async (readingData: any) => {
-    const response = await apiClient.post('/api/readings/', readingData);
+
+  create: async (readingData: ReadingCreateData): Promise<Reading> => {
+    const response = await apiClient.post<Reading>('/api/readings/', readingData);
     return response.data;
   },
-  
-  update: async (id: number, readingData: any) => {
-    const response = await apiClient.put(`/api/readings/${id}`, readingData);
+
+  update: async (id: number, readingData: ReadingUpdateData): Promise<Reading> => {
+    const response = await apiClient.put<Reading>(`/api/readings/${id}`, readingData);
     return response.data;
   },
-  
-  delete: async (id: number) => {
-    const response = await apiClient.delete(`/api/readings/${id}`);
+
+  delete: async (id: number): Promise<MessageResponse> => {
+    const response = await apiClient.delete<MessageResponse>(`/api/readings/${id}`);
     return response.data;
   },
 };
 
 export const tariffsApi = {
-  getAll: async () => {
-    const response = await apiClient.get('/api/tariffs/');
+  getAll: async (): Promise<TariffPeriod[]> => {
+    const response = await apiClient.get<TariffPeriod[]>('/api/tariffs/');
     return response.data;
   },
 
-  getById: async (id: number) => {
-    const response = await apiClient.get(`/api/tariffs/${id}`);
+  getById: async (id: number): Promise<TariffPeriod> => {
+    const response = await apiClient.get<TariffPeriod>(`/api/tariffs/${id}`);
     return response.data;
   },
 
-  create: async (tariffData: any) => {
-    const response = await apiClient.post('/api/tariffs/', tariffData);
+  create: async (tariffData: TariffPeriodCreateData): Promise<TariffPeriod> => {
+    const response = await apiClient.post<TariffPeriod>('/api/tariffs/', tariffData);
     return response.data;
   },
 
-  update: async (id: number, tariffData: any) => {
-    const response = await apiClient.put(`/api/tariffs/${id}`, tariffData);
+  update: async (id: number, tariffData: TariffPeriodUpdateData): Promise<TariffPeriod> => {
+    const response = await apiClient.put<TariffPeriod>(`/api/tariffs/${id}`, tariffData);
     return response.data;
   },
 
-  delete: async (id: number) => {
-    const response = await apiClient.delete(`/api/tariffs/${id}`);
+  delete: async (id: number): Promise<MessageResponse> => {
+    const response = await apiClient.delete<MessageResponse>(`/api/tariffs/${id}`);
     return response.data;
   },
 
-  getUsage: async (id: number) => {
-    const response = await apiClient.get(`/api/tariffs/${id}/usage`);
+  getUsage: async (id: number): Promise<TariffUsage> => {
+    const response = await apiClient.get<TariffUsage>(`/api/tariffs/${id}/usage`);
     return response.data;
   },
 };
 
+type GetAdvancePaymentDiffByCategory = {
+  (
+    category: Exclude<AdvancePaymentCategory, 'wastewater'>,
+    year: number,
+    meterId: number,
+    waterColdMeterId?: never,
+    waterGardenMeterId?: never,
+    asOfDate?: string,
+  ): Promise<AdvancePaymentDiffByCategory | null>;
+  (
+    category: 'wastewater',
+    year: number,
+    meterId: undefined,
+    waterColdMeterId: number,
+    waterGardenMeterId?: number,
+    asOfDate?: string,
+  ): Promise<AdvancePaymentDiffByCategory | null>;
+};
+
+const getAdvancePaymentDiffByCategory: GetAdvancePaymentDiffByCategory = async (
+  category: AdvancePaymentCategory,
+  year: number,
+  meterId?: number,
+  waterColdMeterId?: number,
+  waterGardenMeterId?: number,
+  asOfDate?: string,
+) => {
+  const params: Record<string, string | number | undefined> = {
+    category,
+    year,
+  };
+  if (category === 'wastewater') {
+    if (waterColdMeterId !== undefined) {
+      params.water_cold_meter_id = waterColdMeterId;
+    }
+    if (waterGardenMeterId !== undefined) {
+      params.water_garden_meter_id = waterGardenMeterId;
+    }
+  } else if (meterId !== undefined) {
+    params.meter_id = meterId;
+  }
+  if (asOfDate !== undefined) {
+    params.as_of_date = asOfDate;
+  }
+  try {
+    const response = await apiClient.get<AdvancePaymentDiffByCategory>('/api/costs/advance-payment-diff-by-category', { params });
+    return response.data;
+  } catch (error) {
+    if (error instanceof AxiosError && error.response?.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+};
+
 export const costsApi = {
-  getYearsOverview: async () => {
-    const response = await apiClient.get('/api/costs/years-overview');
+  getYearsOverview: async (): Promise<YearsOverviewItem[]> => {
+    const response = await apiClient.get<YearsOverviewItem[]>('/api/costs/years-overview');
     return response.data;
   },
 
-  getYearlyProjection: async (meterId: number, year: number) => {
-    const response = await apiClient.get('/api/costs/yearly-projection', {
+  getYearlyProjection: async (meterId: number, year: number): Promise<YearlyProjection> => {
+    const response = await apiClient.get<YearlyProjection>('/api/costs/yearly-projection', {
       params: { meter_id: meterId, year },
     });
     return response.data;
@@ -237,7 +323,7 @@ export const costsApi = {
     from: string,
     to: string,
     waterGardenMeterId?: number,
-  ) => {
+  ): Promise<WastewaterCosts> => {
     const params: Record<string, string | number> = {
       water_cold_meter_id: waterColdMeterId,
       from,
@@ -246,47 +332,11 @@ export const costsApi = {
     if (waterGardenMeterId !== undefined) {
       params.water_garden_meter_id = waterGardenMeterId;
     }
-    const response = await apiClient.get('/api/costs/wastewater/', { params });
+    const response = await apiClient.get<WastewaterCosts>('/api/costs/wastewater/', { params });
     return response.data;
   },
 
-  getAdvancePaymentDiffByCategory: async (
-    category: 'gas' | 'cold_water' | 'wastewater' | 'power_import',
-    year: number,
-    meterId?: number,
-    waterColdMeterId?: number,
-    waterGardenMeterId?: number,
-    asOfDate?: string,
-  ): Promise<AdvancePaymentDiffByCategory | null> => {
-    const params: Record<string, string | number | undefined> = {
-      category,
-      year,
-    };
-    if (category === 'wastewater') {
-      if (waterColdMeterId !== undefined) {
-        params.water_cold_meter_id = waterColdMeterId;
-      }
-      if (waterGardenMeterId !== undefined) {
-        params.water_garden_meter_id = waterGardenMeterId;
-      }
-    } else {
-      if (meterId !== undefined) {
-        params.meter_id = meterId;
-      }
-    }
-    if (asOfDate !== undefined) {
-      params.as_of_date = asOfDate;
-    }
-    try {
-      const response = await apiClient.get('/api/costs/advance-payment-diff-by-category', { params });
-      return response.data;
-    } catch (error) {
-      if (error instanceof AxiosError && error.response?.status === 404) {
-        return null;
-      }
-      throw error;
-    }
-  },
+  getAdvancePaymentDiffByCategory,
 
   getConsumptionTimeseries: async (
     from: string,
@@ -297,12 +347,12 @@ export const costsApi = {
     if (meterType !== undefined) {
       params.meter_type = meterType;
     }
-    const response = await apiClient.get('/api/costs/consumption-timeseries', { params });
+    const response = await apiClient.get<ConsumptionTimeseriesItem[]>('/api/costs/consumption-timeseries', { params });
     return response.data;
   },
 
   getCategorySummary: async (from: string, to: string): Promise<CategorySummary> => {
-    const response = await apiClient.get('/api/costs/category-summary', {
+    const response = await apiClient.get<CategorySummary>('/api/costs/category-summary', {
       params: { from, to },
     });
     return response.data;
@@ -315,8 +365,8 @@ export const electricityApi = {
     exportMeterId: number,
     from: string,
     to: string,
-  ) => {
-    const response = await apiClient.get('/api/electricity/feed-in-compensation', {
+  ): Promise<FeedInCompensation> => {
+    const response = await apiClient.get<FeedInCompensation>('/api/electricity/feed-in-compensation', {
       params: {
         production_meter_id: productionMeterId,
         export_meter_id: exportMeterId,
@@ -330,8 +380,8 @@ export const electricityApi = {
     productionMeterId: number,
     exportMeterId: number,
     year: number,
-  ) => {
-    const response = await apiClient.get('/api/electricity/feed-in-compensation-projection', {
+  ): Promise<FeedInCompensationProjection> => {
+    const response = await apiClient.get<FeedInCompensationProjection>('/api/electricity/feed-in-compensation-projection', {
       params: {
         production_meter_id: productionMeterId,
         export_meter_id: exportMeterId,
@@ -344,7 +394,7 @@ export const electricityApi = {
 
 export const metaApi = {
   getMeta: async (): Promise<AppMeta> => {
-    const response = await apiClient.get('/api/meta');
+    const response = await apiClient.get<AppMeta>('/api/meta');
     return response.data;
   },
 };
@@ -372,7 +422,7 @@ export const backupApi = {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('confirm', 'true');
-    const response = await apiClient.post('/api/backup/restore', formData, {
+    const response = await apiClient.post<BackupRestoreResult>('/api/backup/restore', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 300000,
     });

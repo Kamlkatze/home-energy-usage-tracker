@@ -6,6 +6,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Checkbox } from '../components/ui/checkbox';
 import { readingsApi, metersApi } from '../api/client';
+import { getApiErrorMessage } from '../api/errors';
 import { useFetch } from '../hooks/useFetch';
 import { meterTypeLabel, useMeterTypes } from '../hooks/useMeterTypes';
 import { Meter, Reading } from '../types';
@@ -52,7 +53,7 @@ const formatLastReading = (value: string, unit: string): string => {
 
 const AddReading: React.FC = () => {
   const navigate = useNavigate();
-  const meterTypes = useMeterTypes();
+  const { meterTypes, error: meterTypesError } = useMeterTypes();
   const [readingDate, setReadingDate] = useState(new Date().toISOString().split('T')[0]);
   // User edits on top of the base entries built when the meters loaded.
   const [entryOverrides, setEntryOverrides] = useState<Record<number, Partial<MeterEntry>>>({});
@@ -66,6 +67,7 @@ const AddReading: React.FC = () => {
   const {
     data: metersLoad,
     loading: loadingMeters,
+    error: metersLoadError,
   } = useFetch<MetersLoadResult>(async () => {
 
     try {
@@ -125,8 +127,8 @@ const AddReading: React.FC = () => {
       );
 
       return { meters: data, baseEntries, lastReadings, savedOrder };
-    } catch (err) {
-      throw new Error(err instanceof Error ? err.message : 'Fehler beim Laden der Zähler');
+    } catch (err: unknown) {
+      throw new Error(getApiErrorMessage(err, 'Fehler beim Laden der Zähler'));
     }
   }, []);
 
@@ -232,18 +234,17 @@ const AddReading: React.FC = () => {
       try {
         await readingsApi.create({
           meter_id: meterId,
-          value: parseFloat(entry.value),
+          value: entry.value,
           reading_date: readingDate,
           note: entry.note || null,
         });
         results.push({ meterId, meterLabel: meter?.label ?? `#${meterId}`, success: true });
-      } catch (err: any) {
-        console.error(`Error creating reading for meter ${meterId}:`, err);
+      } catch (err: unknown) {
         results.push({
           meterId,
           meterLabel: meter?.label ?? `#${meterId}`,
           success: false,
-          error: err?.response?.data?.detail ?? err.message ?? 'Unbekannter Fehler',
+          error: getApiErrorMessage(err, 'Unbekannter Fehler'),
         });
       }
     }
@@ -264,6 +265,12 @@ const AddReading: React.FC = () => {
       </Button>
 
       <div className="max-w-5xl mx-auto">
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
+        {metersLoadError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{metersLoadError}</p>
+        )}
         {results && allSuccess ? (
           <Card>
             <CardContent className="p-8 text-center">

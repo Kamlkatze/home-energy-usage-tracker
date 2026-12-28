@@ -8,12 +8,12 @@ import { Select, SelectItem } from '../components/ui/select';
 import { metersApi } from '../api/client';
 import { useFetch } from '../hooks/useFetch';
 import { useMeterTypes } from '../hooks/useMeterTypes';
-import { Meter, MeterType } from '../types';
+import { Meter, MeterCreateData, MeterType } from '../types';
 import { ArrowLeft, CheckCircle } from 'lucide-react';
 
 const MeterForm: React.FC = () => {
   const navigate = useNavigate();
-  const meterTypes = useMeterTypes();
+  const { meterTypes, error: meterTypesError } = useMeterTypes();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [formData, setFormData] = useState({
@@ -24,7 +24,7 @@ const MeterForm: React.FC = () => {
   });
 
   // Load all meters for the "Ersetzt Zähler" dropdown
-  const { data: allMetersData } = useFetch<Meter[]>(async () => {
+  const { data: allMetersData, error: allMetersError } = useFetch<Meter[]>(async () => {
     try {
       return await metersApi.getAll();
     } catch {
@@ -90,7 +90,7 @@ const MeterForm: React.FC = () => {
     try {
       setLoading(true);
       // No "unit" field: the unit is derived server-side from meter_type
-      const payload: Record<string, unknown> = {
+      const payload: MeterCreateData = {
         meter_type: effectiveMeterType,
         label: formData.label.trim(),
         meter_number: formData.meter_number.trim() || null,
@@ -106,8 +106,7 @@ const MeterForm: React.FC = () => {
       setTimeout(() => {
         navigate('/meters');
       }, 2000);
-    } catch (err) {
-      console.error('Error creating meter:', err);
+    } catch {
       alert('Fehler beim Erstellen des Zählers. Bitte erneut versuchen.');
     } finally {
       setLoading(false);
@@ -122,6 +121,12 @@ const MeterForm: React.FC = () => {
       </Button>
 
       <div className="max-w-2xl mx-auto">
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
+        {allMetersError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{allMetersError}</p>
+        )}
         {success ? (
           <Card>
             <CardContent className="p-8 text-center">

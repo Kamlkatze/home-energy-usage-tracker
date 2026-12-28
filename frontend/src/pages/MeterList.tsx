@@ -55,7 +55,7 @@ const MeterList: React.FC = () => {
   }, [reloadKey]);
 
   const meters = data ?? [];
-  const meterTypes = useMeterTypes();
+  const { meterTypes, error: meterTypesError } = useMeterTypes();
 
   // Type filter + free-text search + optional column sort. Default keeps the
   // newest meters first; a chosen column overrides it.
@@ -83,8 +83,7 @@ const MeterList: React.FC = () => {
       await metersApi.delete(deleteMeter.id);
       setDeleteMeter(null);
       setReloadKey((k) => k + 1);
-    } catch (err) {
-      console.error('Error deleting meter:', err);
+    } catch {
       alert('Fehler beim Löschen des Zählers. Bitte erneut versuchen.');
     } finally {
       setDeleting(false);
@@ -92,11 +91,25 @@ const MeterList: React.FC = () => {
   };
 
   if (loading) {
-    return <div className="p-8 text-center">Lade Zähler...</div>;
+    return (
+      <div className="p-8 text-center">
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
+        <div>Lade Zähler...</div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="p-8 text-center text-destructive">{error}</div>;
+    return (
+      <div className="p-8 text-center">
+        {meterTypesError && (
+          <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+        )}
+        <div className="text-destructive">{error}</div>
+      </div>
+    );
   }
 
   const metersById = new Map(meters.map((m) => [m.id, m]));
@@ -129,6 +142,9 @@ const MeterList: React.FC = () => {
 
   return (
     <div className="p-6">
+      {meterTypesError && (
+        <p role="alert" className="mb-4 text-sm text-destructive">{meterTypesError}</p>
+      )}
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
