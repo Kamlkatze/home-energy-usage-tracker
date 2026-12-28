@@ -24,6 +24,7 @@ from app.services.backup import (
     CliRunner,
     DumpValidation,
     RunResult,
+    _down_revisions,
     build_backup_filename,
     build_meta_line,
     build_pg_dump_args,
@@ -205,6 +206,19 @@ def test_psql_restore_args_use_on_error_stop(tmp_path: Path) -> None:
     assert "ON_ERROR_STOP=1" in " ".join(argv)
     assert "secret" not in " ".join(argv)
     assert env["PGPASSWORD"] == "secret"
+
+
+@pytest.mark.parametrize(
+    ("down_revision", "expected"),
+    [
+        (None, ()),
+        ("abc123", ("abc123",)),
+        (["abc123", "def456"], ("abc123", "def456")),
+        (("abc123", "def456"), ("abc123", "def456")),
+    ],
+)
+def test_down_revisions_supports_alembic_forms(down_revision, expected) -> None:
+    assert _down_revisions(down_revision) == expected
 
 
 def test_is_ancestor_on_real_chain(alembic_head_and_graph) -> None:

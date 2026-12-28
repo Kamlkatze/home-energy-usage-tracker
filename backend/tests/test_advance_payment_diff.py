@@ -77,8 +77,17 @@ def call_diff(client, meter_id, year, as_of_date=None):
     return client.get("/api/costs/advance-payment-diff", params=params)
 
 
-def call_diff_wastewater(client, water_cold_meter_id, year, as_of_date=None, water_garden_meter_id=None):
-    params = {"meter_id": water_cold_meter_id, "year": year, "water_cold_meter_id": water_cold_meter_id}
+def call_diff_wastewater(
+    client, water_cold_meter_id, year, as_of_date=None, water_garden_meter_id=None,
+    meter_id_override=None,
+):
+    params = {
+        "meter_id": (
+            water_cold_meter_id if meter_id_override is None else meter_id_override
+        ),
+        "year": year,
+        "water_cold_meter_id": water_cold_meter_id,
+    }
     if water_garden_meter_id is not None:
         params["water_garden_meter_id"] = water_garden_meter_id
     if as_of_date is not None:
@@ -385,6 +394,37 @@ def test_diff_wastewater_no_garden_meter(client):
     assert response.status_code == 200
     data = response.json()
 
+    assert Decimal(data["estimated_or_actual_cost"]) == Decimal("2179.52")
+    assert Decimal(data["total_advance_payments"]) == Decimal("2160.00")
+    assert Decimal(data["difference"]) == Decimal("-19.52")
+
+
+def test_diff_wastewater_uses_cold_meter_id_for_all_lookups(client):
+    cold_meter_id = _create_meter(client, "water_cold")
+    nonexistent_meter_id = 999999
+
+    _create_reading(client, cold_meter_id, "1000.000", "2022-12-31")
+    _create_reading(client, cold_meter_id, "1500.000", "2023-12-31")
+    _create_tariff(
+        client, cold_meter_id,
+        valid_from="2023-01-01", valid_to="2023-12-31",
+        price_per_unit="4.00000", base_fee_monthly="15.00",
+        tariff_kind="wastewater",
+    )
+    _create_wastewater_advance_payment(
+        client, cold_meter_id,
+        valid_from="2023-01-01", valid_to="2023-12-31",
+        monthly_amount="180.00",
+    )
+
+    response = call_diff_wastewater(
+        client, cold_meter_id, 2023, "2024-01-15",
+        meter_id_override=nonexistent_meter_id,
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["meter_id"] == cold_meter_id
     assert Decimal(data["estimated_or_actual_cost"]) == Decimal("2179.52")
     assert Decimal(data["total_advance_payments"]) == Decimal("2160.00")
     assert Decimal(data["difference"]) == Decimal("-19.52")
